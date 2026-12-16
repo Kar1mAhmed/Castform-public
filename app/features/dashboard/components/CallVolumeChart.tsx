@@ -30,7 +30,7 @@ export function CallVolumeChart() {
         aria-label="Illustrative call volume chart"
       >
         {SUCCESSFUL.map((height, index) => (
-          <div key={index} className="flex flex-1 flex-col items-center gap-1">
+          <div key={index} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
             <div className="w-full rounded-t bg-primary/80" style={{ height: `${height}%` }} />
             <div
               className="w-full rounded-b bg-destructive/60"
