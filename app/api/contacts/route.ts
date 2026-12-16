@@ -110,6 +110,13 @@ export async function POST(req: NextRequest) {
 
         const db: D1Database = getRequestContext().env.CASTFORM_DB;
 
+        // The target list must belong to the active account
+        const list = await db.prepare('SELECT id FROM ContactLists WHERE id = ? AND user_id = ?')
+            .bind(list_id, effectiveUserId).first();
+        if (!list) {
+            return NextResponse.json({ error: 'Contact list not found or access denied' }, { status: 404 });
+        }
+
         const stmt = db.prepare(
             'INSERT INTO Contacts (id, name, phone_number, list_id, email, info) VALUES (?, ?, ?, ?, ?, ?)'
         ).bind(crypto.randomUUID(), name, phone_number, list_id, email, info);
