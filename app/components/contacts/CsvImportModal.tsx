@@ -4,30 +4,14 @@ import { useState, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { X, Upload, FileText, AlertCircle, CheckCircle, Info } from 'lucide-react'
 import { toast } from 'sonner'
+import { getErrorMessage } from '@/lib/api-client'
+import { contactsApi, type ImportResult, type ImportedContact } from '@/features/contacts/api'
 
 interface CsvImportModalProps {
   isOpen: boolean
   onClose: () => void
   listId: number
   onImportComplete: () => void
-}
-
-interface ImportResult {
-  success: boolean
-  added: number
-  ignored: number
-  errors: string[]
-  ignoredContacts: Array<{
-    name: string
-    reason: string
-  }>
-}
-
-interface ParsedContact {
-  name: string
-  phone_number: string
-  email?: string
-  info?: string
 }
 
 export default function CsvImportModal({ isOpen, onClose, listId, onImportComplete }: CsvImportModalProps) {
@@ -48,12 +32,12 @@ export default function CsvImportModal({ isOpen, onClose, listId, onImportComple
     }
   }
 
-  const parseCSV = (csvText: string): ParsedContact[] => {
+  const parseCSV = (csvText: string): ImportedContact[] => {
     const lines = csvText.split('\n').filter(line => line.trim())
     if (lines.length < 2) return []
 
     const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/"/g, ''))
-    const contacts: ParsedContact[] = []
+    const contacts: ImportedContact[] = []
 
     // Find column indices for required fields
     const nameIndex = headers.findIndex(h => 
@@ -82,7 +66,7 @@ export default function CsvImportModal({ isOpen, onClose, listId, onImportComple
       
       if (!name || !phone || !email) continue
 
-      const contact: ParsedContact = {
+      const contact: ImportedContact = {
         name,
         phone_number: phone,
         email,
@@ -122,20 +106,7 @@ export default function CsvImportModal({ isOpen, onClose, listId, onImportComple
       }
 
       try {
-        const response = await fetch('/api/contacts/bulk', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ contacts, list_id: listId.toString() }),
-        })
-
-        if (!response.ok) {
-          const errorResult = (await response.json()) as { error?: string }
-          throw new Error(errorResult.error || 'An unknown error occurred')
-        }
-
-        const result: ImportResult = await response.json()
+        const result = await contactsApi.bulkImport(listId, contacts)
 
         if (result.added > 0) {
           toast.success(`Successfully imported ${result.added} contacts`)
@@ -144,14 +115,13 @@ export default function CsvImportModal({ isOpen, onClose, listId, onImportComple
           toast.error('Import failed: ' + result.errors.join(', '))
         }
       } catch (error) {
-        console.error('Import error:', error)
-        toast.error((error as Error).message || 'An unexpected error occurred during import.')
+        toast.error(getErrorMessage(error, 'An unexpected error occurred during import.'))
       } finally {
         setIsProcessing(false)
       }
     } catch (error) {
-      console.error('Import error:', error)
-      toast.error((error as Error).message || 'An unexpected error occurred during import.')
+      toast.error(getErrorMessage(error, 'An unexpected error occurred during import.'))
+      setIsProcessing(false)
     }
   }
 

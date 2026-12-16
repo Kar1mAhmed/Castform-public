@@ -1,10 +1,13 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { X, Phone, AlertCircle, CheckCircle, Loader2, ChevronDown } from 'lucide-react'
-import type { Contact, Agent } from '@/lib/types'
-import { useApiClient } from '@/lib/api-client';
+import type { Contact } from '@/lib/types'
+import { getErrorMessage } from '@/lib/api-client'
+import { callsApi, type BatchCallResult } from '@/features/calls/api'
+import { getCallerPhoneNumberId } from '@/features/calls/lib/caller-number'
+import { useAgents } from '@/features/agents/hooks/useAgents'
 
 interface BatchCallModalProps {
   isOpen: boolean
@@ -13,69 +16,38 @@ interface BatchCallModalProps {
   onBatchCallComplete: () => void
 }
 
-interface ContactCallResult {
-  contactId: string
-  contactName: string
-  contactPhone: string
-  success: boolean
-  callId?: string
-  error?: string
-}
-
-interface BatchCallResult {
-  success: boolean
-  totalContacts: number
-  successfulCalls: number
-  failedCalls: number
-  errors: string[]
-  callIds: string[]
-  contactResults: ContactCallResult[]
-}
-
 export default function BatchCallModal({
   isOpen,
   onClose,
   selectedContacts,
   onBatchCallComplete,
 }: BatchCallModalProps) {
-  const [agents, setAgents] = useState<Agent[]>([]);
+  const { agents, isLoading: isLoadingAgents, error: agentsError } = useAgents({ enabled: isOpen });
   const [selectedAgentId, setSelectedAgentId] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingAgents, setIsLoadingAgents] = useState(false);
   const [result, setResult] = useState<BatchCallResult | null>(null);
   const [error, setError] = useState<string>('');
   const [openErrorId, setOpenErrorId] = useState<string | null>(null);
-  const { get, post } = useApiClient();
 
-  const fetchAgents = useCallback(async () => {
-    setIsLoadingAgents(true);
-    try {
-      const response = await get('/api/agents');
-      if (!response.ok) throw new Error('Failed to fetch agents');
-      const data = await response.json() as Agent[];
-      setAgents(data);
-      if (data.length > 0 && !selectedAgentId) {
-        setSelectedAgentId(data[0].id);
-      }
-    } catch (err) {
-      console.error('Error fetching agents:', err);
-      setError('Failed to load agents');
-    } finally {
-      setIsLoadingAgents(false);
-    }
-  }, [selectedAgentId]);
-
+  // Reset state when the modal opens.
   useEffect(() => {
     if (isOpen) {
-      console.log('BatchCallModal is now open. Resetting state and fetching agents.');
-      // Reset state when modal opens
       setResult(null);
       setError('');
       setIsLoading(false);
-      // Fetch agents
-      fetchAgents();
     }
-  }, [isOpen, fetchAgents]);
+  }, [isOpen]);
+
+  // Preselect the first agent once agents are loaded.
+  useEffect(() => {
+    if (agents.length > 0 && !selectedAgentId) {
+      setSelectedAgentId(agents[0].id);
+    }
+  }, [agents, selectedAgentId]);
+
+  useEffect(() => {
+    if (agentsError) setError('Failed to load agents');
+  }, [agentsError]);
 
   const handleBatchCall = async () => {
     if (!selectedAgentId) {
@@ -92,32 +64,15 @@ export default function BatchCallModal({
     setResult(null);
 
     try {
-      const phoneRes = await get('/api/phone-numbers');
-      if (!phoneRes.ok) {
-        if (phoneRes.status === 404) {
-          throw new Error('Please connect a phone number in settings before making calls.');
-        }
-        throw new Error('Failed to fetch your connected phone number.');
-      }
-      const { id: phoneNumberId } = await phoneRes.json() as { id: string };
-
-      const batchCallRes = await post('/api/calls/batch', {
+      const phoneNumberId = await getCallerPhoneNumberId();
+      const batchResult = await callsApi.startBatch({
         agentId: selectedAgentId,
         phoneNumberId,
         contacts: selectedContacts,
       });
-
-      const batchResult = await batchCallRes.json() as BatchCallResult;
-      if (!batchCallRes.ok) {
-        throw new Error(batchResult.errors[0] || 'Failed to initiate batch calls');
-      }
-      
-      console.log('Received batch call result:', batchResult);
       setResult(batchResult);
-
     } catch (err) {
-      console.error('Error initiating batch calls:', err);
-      const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred.';
+      const errorMessage = getErrorMessage(err);
       setError(errorMessage);
       setResult({ 
         success: false, 
@@ -141,7 +96,12 @@ export default function BatchCallModal({
 
   const handleClose = () => {
     if (isLoading) return;
-    onClose();
+    // Once calls were placed, let the parent clear the selection as well.
+    if (result?.successfulCalls) {
+      onBatchCallComplete();
+    } else {
+      onClose();
+    }
     // The useEffect hook will handle state reset when the modal is re-opened.
   };
 
