@@ -1,5 +1,6 @@
-import { auth } from "../../lib/auth";
-import Image from "next/image";
+import Image from 'next/image';
+import { auth } from '@/lib/auth';
+import { EmptyState } from '@/features/shared/ui';
 
 export const runtime = 'edge';
 
@@ -7,48 +8,51 @@ export default async function ProfilePage() {
   const session = await auth();
 
   if (!session?.user) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <p className="text-lg text-gray-500">
-          You need to be signed in to view this page.
-        </p>
-      </div>
-    );
+    return <EmptyState title="You need to be signed in to view this page." />;
   }
 
   const { user } = session;
+  const details = [
+    { label: 'Name', value: user.name },
+    { label: 'Email', value: user.email },
+  ].filter((detail) => detail.value);
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="max-w-md mx-auto bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
-        <div className="p-6">
-          <div className="flex items-center space-x-4">
+      <div className="mx-auto max-w-md overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <div className="space-y-6 p-6">
+          <div className="flex items-center gap-4">
             {user.image && (
               <Image
                 src={user.image}
-                alt={user.name || "User avatar"}
+                alt={user.name || 'User avatar'}
                 width={80}
                 height={80}
                 className="rounded-full"
               />
             )}
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            <div className="min-w-0">
+              <h1 className="truncate text-2xl font-bold text-gray-900 dark:text-gray-100">
                 {user.name}
               </h1>
-              <p className="text-gray-600 dark:text-gray-400">{user.email}</p>
+              <p className="truncate text-gray-600 dark:text-gray-400">{user.email}</p>
             </div>
           </div>
-          <div className="mt-6">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
-              User Details
-            </h2>
-            <pre className="mt-2 p-4 bg-gray-100 dark:bg-gray-900 rounded-md text-sm text-gray-700 dark:text-gray-300 overflow-x-auto">
-              {JSON.stringify(session, null, 2)}
-            </pre>
-          </div>
+          <section>
+            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">User Details</h2>
+            <dl className="mt-2 divide-y divide-gray-200 rounded-md border border-gray-200 text-sm dark:divide-gray-700 dark:border-gray-700">
+              {details.map((detail) => (
+                <div key={detail.label} className="flex justify-between gap-4 px-4 py-3">
+                  <dt className="text-gray-500 dark:text-gray-400">{detail.label}</dt>
+                  <dd className="truncate font-medium text-gray-900 dark:text-gray-100">
+                    {detail.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         </div>
       </div>
     </div>
   );
-} 
+}

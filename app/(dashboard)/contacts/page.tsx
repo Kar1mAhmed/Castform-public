@@ -1,333 +1,227 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
-
-import ContactsTable from '@/components/contacts/ContactsTable'
-
+import { useEffect, useMemo, useState } from 'react';
+import { ListPlus } from 'lucide-react';
+import ContactsTable from '@/components/contacts/ContactsTable';
 import AddContactModal from '@/components/contacts/AddContactModal';
 import EditContactModal from '@/components/contacts/EditContactModal';
-import DeleteContactModal from '@/components/contacts/DeleteContactModal';
 import CallHistoryModal from '@/components/contacts/CallHistoryModal';
 import CsvImportModal from '@/components/contacts/CsvImportModal';
-import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import BatchCallModal from '@/components/contacts/BatchCallModal';
 import AgentSelectionModal from '@/components/dashboard/AgentSelectionModal';
-import type { Contact } from '@/lib/types'
-import { getErrorMessage } from '@/lib/api-client'
-import { contactsApi, type ContactInput } from '@/features/contacts/api'
-import { useContactLists, useContacts } from '@/features/contacts/hooks/useContacts'
-import { callsApi } from '@/features/calls/api'
-import { getCallerPhoneNumberId } from '@/features/calls/lib/caller-number'
+import type { Contact } from '@/lib/types';
+import type { ContactInput } from '@/features/contacts/api';
+import { useContactLists, useContacts } from '@/features/contacts/hooks/useContacts';
+import { useContactMutations } from '@/features/contacts/hooks/useContactMutations';
+import { useStartCall } from '@/features/calls/hooks/useStartCall';
+import {
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  ListSkeleton,
+  PageHeader,
+} from '@/features/shared/ui';
 
 export const runtime = 'edge';
 
+function matchesSearch(contact: Contact, term: string) {
+  const search = term.toLowerCase();
+  return [contact.name, contact.email, contact.phone_number, contact.info].some((value) =>
+    value?.toLowerCase().includes(search),
+  );
+}
+
+/** Which modal is open; only one at a time. */
+type ActiveModal =
+  | { type: 'add' }
+  | { type: 'edit'; contact: Contact }
+  | { type: 'delete'; contact: Contact }
+  | { type: 'bulk-delete' }
+  | { type: 'import' }
+  | { type: 'history'; contact: Contact }
+  | { type: 'call'; contact: Contact }
+  | { type: 'batch-call' }
+  | null;
+
 export default function ContactsPage() {
-  // State management
-  const { lists: contactLists } = useContactLists();
+  const lists = useContactLists();
   const [selectedListId, setSelectedListId] = useState<number | null>(null);
-  const { contacts, reload: reloadContacts } = useContacts(selectedListId);
+  const contacts = useContacts(selectedListId);
+  const { isSaving, addContact, updateContact, deleteContact, deleteContacts } =
+    useContactMutations(selectedListId, () => void contacts.reload());
+  const { startCall, isStarting } = useStartCall();
+
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
-  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
-  const [isAgentModalOpen, setAgentModalOpen] = useState(false);
-  const [isBatchCallModalOpen, setBatchCallModalOpen] = useState(false);
-
-  // Modal states
-  const [isAddContactModalOpen, setAddContactModalOpen] = useState(false);
-  const [isEditModalOpen, setEditModalOpen] = useState(false);
-  const [showDeleteContactModal, setShowDeleteContactModal] = useState(false);
-  const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
-  const [showCsvImportModal, setShowCsvImportModal] = useState(false);
-  const [showCallHistoryModal, setShowCallHistoryModal] = useState(false);
-  const [callHistoryContact, setCallHistoryContact] = useState<Contact | null>(null);
-
-  // Form states
-  const [editingContact, setEditingContact] = useState<Contact | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [modal, setModal] = useState<ActiveModal>(null);
+  const closeModal = () => setModal(null);
 
   // Select the first list once the lists are loaded.
   useEffect(() => {
-    if (selectedListId === null && typeof contactLists[0]?.id === 'number') {
-      setSelectedListId(contactLists[0].id);
+    if (selectedListId === null && typeof lists.lists[0]?.id === 'number') {
+      setSelectedListId(lists.lists[0].id);
     }
-  }, [contactLists, selectedListId]);
+  }, [lists.lists, selectedListId]);
 
-  const handleOpenEditModal = (contact: Contact) => {
-    setEditingContact(contact);
-    setEditModalOpen(true);
-  };
+  const selectedList = lists.lists.find((list) => list.id === selectedListId);
 
-  const handleCloseEditModal = () => {
-    setEditingContact(null);
-    setEditModalOpen(false);
-  };
+  const filteredContacts = useMemo(() => {
+    const inList = contacts.contacts.filter((contact) => contact.list_id === selectedListId);
+    return searchTerm ? inList.filter((contact) => matchesSearch(contact, searchTerm)) : inList;
+  }, [contacts.contacts, selectedListId, searchTerm]);
 
-  const handleUpdateContact = async (contactData: Contact) => {
-    if (!contactData.id) return;
-    setIsLoading(true);
-    try {
-      await contactsApi.update(contactData);
-      toast.success('Contact updated successfully!');
-      handleCloseEditModal();
-      void reloadContacts();
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to update contact.'));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const selectedContacts = useMemo(
+    () => filteredContacts.filter((contact) => selectedIds.includes(contact.id)),
+    [filteredContacts, selectedIds],
+  );
 
-  const handleAddContact = async (contactData: ContactInput) => {
-    if (selectedListId === null) {
-      toast.error('No contact list selected.');
-      return;
-    }
-    setIsLoading(true);
-    try {
-      await contactsApi.create(selectedListId, contactData);
-      toast.success('Contact added successfully!');
-      void reloadContacts();
-      setAddContactModalOpen(false);
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to add contact'));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const handleSelectAll = (checked: boolean) =>
+    setSelectedIds(checked ? filteredContacts.map((contact) => contact.id) : []);
 
-  const selectedList = contactLists.find(list => list.id === selectedListId);
-  const listContacts = selectedListId !== null ? contacts.filter(contact => contact.list_id === selectedListId) : [];
-  const filteredContacts = listContacts.filter(contact => {
-    if (!searchTerm) return true;
-    const searchLower = searchTerm.toLowerCase();
-    return (
-      contact.name.toLowerCase().includes(searchLower) ||
-      (contact.email && contact.email.toLowerCase().includes(searchLower)) ||
-      contact.phone_number.toLowerCase().includes(searchLower) ||
-      (contact.info && contact.info.toLowerCase().includes(searchLower))
+  const handleSelectContact = (contactId: string, checked: boolean) =>
+    setSelectedIds((prev) =>
+      checked ? [...prev, contactId] : prev.filter((id) => id !== contactId),
     );
-  });
 
-  // Event handlers
-  const handleSelectAll = (checked: boolean) => {
-    setSelectedContacts(checked ? filteredContacts.map(c => c.id) : []);
+  const handleAdd = async (input: ContactInput) => {
+    if (await addContact(input)) closeModal();
   };
 
-  const handleSelectContact = (contactId: string, checked: boolean) => {
-    setSelectedContacts(prev =>
-      checked ? [...prev, contactId] : prev.filter(id => id !== contactId)
+  const handleUpdate = async (contact: Contact) => {
+    if (await updateContact(contact)) closeModal();
+  };
+
+  const handleDelete = async () => {
+    if (modal?.type !== 'delete') return;
+    if (await deleteContact(modal.contact)) closeModal();
+  };
+
+  const handleBulkDelete = async () => {
+    if (await deleteContacts(selectedIds)) {
+      setSelectedIds([]);
+      closeModal();
+    }
+  };
+
+  const handleStartCall = async (agentId: string) => {
+    if (modal?.type !== 'call') return;
+    if (await startCall(modal.contact, agentId)) closeModal();
+  };
+
+  let content: React.ReactNode;
+  if (lists.isLoading) {
+    content = (
+      <ListSkeleton rows={6} className="rounded-lg border border-gray-200 dark:border-gray-700" />
     );
-  };
-
-  const handleDeleteContact = (contact: Contact) => {
-    setEditingContact(contact);
-    setShowDeleteContactModal(true);
-  };
-
-  const handleBatchDelete = (contactIds: string[]) => {
-    if (contactIds.length > 0) {
-      setShowBatchDeleteModal(true);
-    }
-  };
-
-  const confirmBatchDelete = async () => {
-    if (typeof selectedList?.id !== 'number') return;
-    setIsLoading(true);
-    setShowBatchDeleteModal(false);
-    try {
-      const result = await contactsApi.bulkDelete(selectedContacts, selectedList.id);
-      if (!result.success || typeof result.deletedCount !== 'number') {
-        throw new Error(result.error || 'Failed to delete contacts');
-      }
-      toast.success(`${result.deletedCount} contacts deleted successfully.`);
-      void reloadContacts();
-      setSelectedContacts([]);
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to delete contacts'));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleCallClick = (contact: Contact) => {
-    setSelectedContact(contact);
-    setAgentModalOpen(true);
-  };
-
-  const handleViewCallHistory = (contact: Contact) => {
-    setCallHistoryContact(contact);
-    setShowCallHistoryModal(true);
-  };
-
-  const handleBatchCall = () => {
-    setBatchCallModalOpen(true);
-  };
-
-  const handleSelectAgent = async (agentId: string) => {
-    if (!selectedContact) return;
-
-    setIsLoading(true);
-    try {
-      const phoneNumberId = await getCallerPhoneNumberId();
-      await callsApi.start({
-        agentId,
-        phoneNumberId,
-        contact: {
-          id: selectedContact.id,
-          name: selectedContact.name,
-          email: selectedContact.email,
-          phone_number: selectedContact.phone_number,
-          info: selectedContact.info,
-          list_id: selectedContact.list_id,
-        },
-      });
-      toast.success('Call initiated successfully!');
-      setAgentModalOpen(false);
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleDeleteContactConfirm = async () => {
-    if (!editingContact) return;
-    setIsLoading(true);
-    try {
-      await contactsApi.remove(editingContact.id);
-      toast.success('Contact deleted successfully!');
-      setShowDeleteContactModal(false);
-      setEditingContact(null);
-      void reloadContacts();
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to delete contact.'));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  } else if (lists.error) {
+    content = (
+      <ErrorState
+        title="Couldn't load your contact lists"
+        message={lists.error}
+        onRetry={lists.reload}
+      />
+    );
+  } else if (!selectedList) {
+    content = (
+      <EmptyState
+        icon={ListPlus}
+        title="No contact lists yet"
+        description="A default contact list is created when you sign up. Once a list exists, its contacts appear here."
+        className="rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-700"
+      />
+    );
+  } else {
+    content = (
+      <ContactsTable
+        selectedList={selectedList}
+        filteredContacts={filteredContacts}
+        selectedContacts={selectedIds}
+        searchTerm={searchTerm}
+        isLoading={contacts.isLoading}
+        error={contacts.error}
+        onRetry={contacts.reload}
+        onSearchChange={setSearchTerm}
+        onSelectAll={handleSelectAll}
+        onSelectContact={handleSelectContact}
+        onEditContact={(contact) => setModal({ type: 'edit', contact })}
+        onDeleteContact={(contact) => setModal({ type: 'delete', contact })}
+        onCallContact={(contact) => setModal({ type: 'call', contact })}
+        onViewCallHistory={(contact) => setModal({ type: 'history', contact })}
+        onAddContact={() => setModal({ type: 'add' })}
+        onImport={() => setModal({ type: 'import' })}
+        onBatchCall={() => setModal({ type: 'batch-call' })}
+        onBatchDelete={(ids) => ids.length > 0 && setModal({ type: 'bulk-delete' })}
+      />
+    );
+  }
 
   return (
-    <div className="flex flex-col h-full p-6 space-y-6">
+    <div className="flex h-full min-w-0 flex-col space-y-6 p-4 sm:p-6">
+      <PageHeader title="Contacts" description="Manage your contacts for outreach campaigns." />
 
-      <style jsx>{`
-        .scrollbar-hide {
-          -ms-overflow-style: none; /* IE and Edge */
-          scrollbar-width: none; /* Firefox */
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none; /* Safari and Chrome */
-        }
-      `}</style>
+      <div className="min-h-0 flex-1">{content}</div>
 
-      {/* Page Header */}
-      <div className="flex-shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Contacts</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Manage your contacts for outreach campaigns.
-          </p>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
-      <div className="flex flex-col flex-1 space-y-6 overflow-hidden min-w-0">
-
-
-        {/* Contacts Table Area */}
-        {selectedList && (
-          <div className="flex-1 overflow-hidden min-h-0">
-            <ContactsTable
-              selectedList={selectedList}
-              filteredContacts={filteredContacts}
-              selectedContacts={selectedContacts}
-              searchTerm={searchTerm}
-              onSearchChange={setSearchTerm}
-              onSelectAll={handleSelectAll}
-              onSelectContact={handleSelectContact}
-              onEditContact={handleOpenEditModal}
-              onDeleteContact={handleDeleteContact}
-              onCallContact={handleCallClick}
-              onViewCallHistory={handleViewCallHistory}
-              onAddContact={() => setAddContactModalOpen(true)}
-              onImport={() => setShowCsvImportModal(true)}
-              onBatchCall={handleBatchCall}
-            onBatchDelete={handleBatchDelete}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Modals */}
       <AddContactModal
-        show={isAddContactModalOpen}
-        isLoading={isLoading}
-        onClose={() => setAddContactModalOpen(false)}
-        onAddContact={handleAddContact}
+        show={modal?.type === 'add'}
+        isLoading={isSaving}
+        onClose={closeModal}
+        onAddContact={handleAdd}
         listName={selectedList?.name || ''}
       />
       <EditContactModal
-        show={isEditModalOpen}
-        isLoading={isLoading}
-        onClose={handleCloseEditModal}
-        onUpdateContact={handleUpdateContact}
-        contact={editingContact}
+        show={modal?.type === 'edit'}
+        isLoading={isSaving}
+        onClose={closeModal}
+        onUpdateContact={handleUpdate}
+        contact={modal?.type === 'edit' ? modal.contact : null}
       />
-      <ConfirmationModal
-        isOpen={showBatchDeleteModal}
-        onClose={() => setShowBatchDeleteModal(false)}
-        onConfirm={confirmBatchDelete}
-        isLoading={isLoading}
-        title={`Delete ${selectedContacts.length} Contacts`}
+      <ConfirmDialog
+        open={modal?.type === 'delete'}
+        onOpenChange={(open) => !open && closeModal()}
+        title="Delete Contact"
+        description={`Are you sure you want to delete the contact "${
+          modal?.type === 'delete' ? modal.contact.name : ''
+        }"? This action cannot be undone.`}
+        confirmText="Delete"
+        loading={isSaving}
+        onConfirm={handleDelete}
+      />
+      <ConfirmDialog
+        open={modal?.type === 'bulk-delete'}
+        onOpenChange={(open) => !open && closeModal()}
+        title={`Delete ${selectedIds.length} Contacts`}
         description="Are you sure you want to delete the selected contacts? This action cannot be undone."
         confirmText="Delete"
-      />
-
-      <DeleteContactModal
-        show={showDeleteContactModal}
-        isLoading={isLoading}
-        onClose={() => setShowDeleteContactModal(false)}
-        onConfirm={handleDeleteContactConfirm}
-        contactName={editingContact?.name || ''}
+        loading={isSaving}
+        onConfirm={handleBulkDelete}
       />
       <CallHistoryModal
-        show={showCallHistoryModal}
-        contact={callHistoryContact}
-        onClose={() => {
-          setShowCallHistoryModal(false);
-          setCallHistoryContact(null);
-        }}
+        show={modal?.type === 'history'}
+        contact={modal?.type === 'history' ? modal.contact : null}
+        onClose={closeModal}
       />
       <CsvImportModal
-        isOpen={showCsvImportModal}
-        onClose={() => setShowCsvImportModal(false)}
+        isOpen={modal?.type === 'import'}
+        onClose={closeModal}
         listId={selectedListId || 0}
-        onImportComplete={() => {
-          if (selectedListId) {
-            void reloadContacts();
-          }
-        }}
+        onImportComplete={() => void contacts.reload()}
       />
-
       <BatchCallModal
-        isOpen={isBatchCallModalOpen}
-        onClose={() => setBatchCallModalOpen(false)}
-        selectedContacts={selectedContacts.map(id => filteredContacts.find(c => c.id === id)!).filter(Boolean)}
+        isOpen={modal?.type === 'batch-call'}
+        onClose={closeModal}
+        selectedContacts={selectedContacts}
         onBatchCallComplete={() => {
-          setBatchCallModalOpen(false);
-          setSelectedContacts([]);
-          // Optionally refresh calls data or show success message
+          closeModal();
+          setSelectedIds([]);
         }}
       />
-
-      {selectedContact && (
-        <AgentSelectionModal
-          isOpen={isAgentModalOpen}
-          onClose={() => setAgentModalOpen(false)}
-          onSelectAgent={handleSelectAgent}
-          contactNumber={selectedContact.phone_number}
-        />
-      )}
+      <AgentSelectionModal
+        isOpen={modal?.type === 'call'}
+        onClose={closeModal}
+        onSelectAgent={handleStartCall}
+        contactNumber={modal?.type === 'call' ? modal.contact.phone_number : ''}
+        isStarting={isStarting}
+      />
     </div>
   );
 }

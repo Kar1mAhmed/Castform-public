@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Check, Star, Zap, Crown, Building } from 'lucide-react';
 import { toast } from 'sonner';
 import type { PlanWithPrice } from '@/features/billing/api';
+import { Spinner } from '@/features/shared/ui';
 
 interface PlanSelectorProps {
   plans: PlanWithPrice[];
@@ -19,17 +20,15 @@ const planIcons = {
   essential: Star,
   assisted: Zap,
   customized: Crown,
-  enterprise: Building
+  enterprise: Building,
 };
 
-const planColors = {
-  essential: 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700',
-  assisted: 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700',
-  customized: 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700',
-  enterprise: 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-};
-
-export default function PlanSelector({ plans, currentPlanKey, onPlanSelect, isLoading = false }: PlanSelectorProps) {
+export default function PlanSelector({
+  plans,
+  currentPlanKey,
+  onPlanSelect,
+  isLoading = false,
+}: PlanSelectorProps) {
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
 
   const handlePlanSelect = async (planKey: string, priceId: string) => {
@@ -51,26 +50,24 @@ export default function PlanSelector({ plans, currentPlanKey, onPlanSelect, isLo
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       {plans.map(({ key, plan, priceId }) => {
-        const Icon = planIcons[key as keyof typeof planIcons];
+        const Icon = planIcons[key as keyof typeof planIcons] ?? Star;
         const isCurrentPlan = key === currentPlanKey;
         const isSelecting = selectedPlan === key;
-        
+
         return (
-          <Card 
-            key={key} 
-            className={`relative flex flex-col h-full ${planColors[key as keyof typeof planColors]} ${
-              isCurrentPlan ? 'ring-2 ring-indigo-500' : ''
+          <Card
+            key={key}
+            className={`relative flex flex-col h-full bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 ${
+              isCurrentPlan ? 'ring-2 ring-primary' : ''
             }`}
           >
             {isCurrentPlan && (
-              <Badge className="absolute -top-2 left-4 bg-indigo-500 text-white">
-                Current Plan
-              </Badge>
+              <Badge className="absolute -top-2 left-4 bg-primary text-white">Current Plan</Badge>
             )}
-            
+
             <CardHeader className="text-center pb-4">
               <div className="flex justify-center mb-2">
-                <Icon className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+                <Icon className="h-8 w-8 text-primary" aria-hidden="true" />
               </div>
               <CardTitle className="text-xl font-bold">{plan.name}</CardTitle>
               <CardDescription className="text-2xl font-bold text-gray-900 dark:text-gray-100">
@@ -88,7 +85,10 @@ export default function PlanSelector({ plans, currentPlanKey, onPlanSelect, isLo
               <div className="space-y-2 flex-grow">
                 {plan.features.map((feature, index) => (
                   <div key={index} className="flex items-start space-x-2">
-                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    <Check
+                      className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0"
+                      aria-hidden="true"
+                    />
                     <span className="text-sm text-gray-600 dark:text-gray-300">{feature}</span>
                   </div>
                 ))}
@@ -112,7 +112,7 @@ export default function PlanSelector({ plans, currentPlanKey, onPlanSelect, isLo
               >
                 {isSelecting ? (
                   <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    <Spinner size="sm" label={null} className="mr-2 text-current" />
                     Processing...
                   </>
                 ) : isCurrentPlan ? (
