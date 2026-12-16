@@ -35,6 +35,15 @@ export const USAGE_THRESHOLD_CENTS = 2500; // $25.00
 
 const formatDollars = (cents: number) => (cents / 100).toFixed(2);
 
+/**
+ * `calls.cost` holds the cost Vapi reports, in US dollars (the call history
+ * UI and admin panel display it as dollars). Everything in billing works in
+ * integer cents, so convert at this boundary.
+ */
+export function callCostToCents(dollars: number | null | undefined): number {
+  return Math.round((dollars ?? 0) * 100);
+}
+
 function emptyPlanInfo(planName: string, subscriptionStatus: string): UserPlanInfo {
   return {
     planKey: null,
@@ -104,7 +113,7 @@ export async function checkUserCallEligibility(userId: string): Promise<UserCall
       };
     }
 
-    const currentUsage = await billingRepo.getUnbilledUsageTotal(userId);
+    const currentUsage = callCostToCents(await billingRepo.getUnbilledUsageTotal(userId));
     // Only block calls once the user has already reached the threshold.
     if (currentUsage >= USAGE_THRESHOLD_CENTS) {
       return {
@@ -146,7 +155,7 @@ async function chargeUnbilledUsage(params: {
   const { userId, customerId, invoiceType } = params;
 
   const claimed = await billingRepo.claimUnbilledCalls(userId);
-  const amountCents = Math.round(claimed.reduce((sum, call) => sum + (call.cost ?? 0), 0));
+  const amountCents = callCostToCents(claimed.reduce((sum, call) => sum + (call.cost ?? 0), 0));
   if (amountCents <= 0) return null;
 
   const isMonthly = invoiceType === 'monthly_usage';
@@ -193,7 +202,7 @@ export async function checkAndChargeUsage(userId: string): Promise<void> {
       return;
     }
 
-    const unbilled = await billingRepo.getUnbilledUsageTotal(userId);
+    const unbilled = callCostToCents(await billingRepo.getUnbilledUsageTotal(userId));
     if (unbilled < USAGE_THRESHOLD_CENTS) return;
 
     const charged = await chargeUnbilledUsage({
@@ -231,7 +240,7 @@ export async function processMonthlyBilling(): Promise<MonthlyBillingResult[]> {
       logger.error(`Monthly billing failed for user ${user.id}`, error);
       results.push({
         userId: user.id,
-        amount: user.total_unbilled,
+        amount: callCostToCents(user.total_unbilled),
         status: 'failed',
         error: error instanceof Error ? error.message : 'Unknown error',
       });
@@ -241,14 +250,14 @@ export async function processMonthlyBilling(): Promise<MonthlyBillingResult[]> {
 }
 
 export async function getUserUsageStats(userId: string): Promise<UserUsageStats> {
-  const [unbilled, totalBilledCost] = await Promise.all([
+  const [unbilled, totalBilledDollars] = await Promise.all([
     billingRepo.getUnbilledUsageSummary(userId),
     billingRepo.getBilledUsageTotal(userId),
   ]);
-  const totalUnbilledCost = unbilled?.total_cost ?? 0;
+  const totalUnbilledCost = callCostToCents(unbilled?.total_cost);
   return {
     totalUnbilledCost,
-    totalBilledCost,
+    totalBilledCost: callCostToCents(totalBilledDollars),
     callCount: unbilled?.call_count ?? 0,
     thresholdAmount: USAGE_THRESHOLD_CENTS,
     percentageToThreshold: Math.min((totalUnbilledCost / USAGE_THRESHOLD_CENTS) * 100, 100),
@@ -271,7 +280,7 @@ export async function getBillingDashboardData(userId: string): Promise<BillingDa
   const user = await billingRepo.findUserBilling(userId);
   if (!user) throw new NotFoundError('User not found');
 
-  const [unbilled, totalBilledCost, totalCallCount, totalSuccessfulCalls, recentCalls, subscription, recentInvoices] =
+  const [unbilled, totalBilledDollars, totalCallCount, totalSuccessfulCalls, recentCalls, subscription, recentInvoices] =
     await Promise.all([
       billingRepo.getUnbilledUsageSummary(userId),
       billingRepo.getBilledUsageTotal(userId),
@@ -282,7 +291,7 @@ export async function getBillingDashboardData(userId: string): Promise<BillingDa
       billingRepo.listRecentInvoices(userId, 5),
     ]);
 
-  const totalUnbilledCost = unbilled?.total_cost || 0;
+  const totalUnbilledCost = callCostToCents(unbilled?.total_cost);
   const hasExceededUsageLimit = totalUnbilledCost >= USAGE_THRESHOLD_CENTS;
   const hasUnpaidInvoices = recentInvoices.some((inv) => inv.status === 'open' || inv.status === 'past_due');
   const needsPaymentRetry =
@@ -297,7 +306,7 @@ export async function getBillingDashboardData(userId: string): Promise<BillingDa
     stripeCustomerId: user.stripe_customer_id,
 
     totalUnbilledCost,
-    totalBilledCost,
+    totalBilledCost: callCostToCents(totalBilledDollars),
     unbilledCallCount: unbilled?.call_count || 0,
     totalCallCount,
     thresholdAmount: USAGE_THRESHOLD_CENTS,
@@ -341,7 +350,7 @@ export async function createPaymentRetrySession(userId: string): Promise<{ url: 
 
   const stripe = getStripe();
   const appUrl = getAppUrl();
-  const unbilled = await billingRepo.getUnbilledUsageTotal(userId);
+  const unbilled = callCostToCents(await billingRepo.getUnbilledUsageTotal(userId));
 
   const session =
     unbilled > 0

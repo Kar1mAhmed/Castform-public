@@ -8,6 +8,7 @@ import {
   unixToIso,
 } from '@/server/integrations/stripe';
 import { logger } from '@/server/logger';
+import { callCostToCents } from './billing.service';
 
 /**
  * Applies a verified Stripe event to our database. Unknown event types are
@@ -74,7 +75,7 @@ async function onUsageRetryPaid(session: Stripe.Checkout.Session) {
 
   const throughIso = session.metadata?.billed_through || unixToIso(session.created) || new Date().toISOString();
   const calls = await billingRepo.markCallsBilledThrough(userId, throughIso);
-  const coveredCents = Math.round(calls.reduce((sum, call) => sum + (call.cost ?? 0), 0));
+  const coveredCents = callCostToCents(calls.reduce((sum, call) => sum + (call.cost ?? 0), 0));
   const paidCents = session.amount_total ?? 0;
   if (coveredCents !== paidCents) {
     logger.warn('Usage retry payment does not match covered calls', { userId, paidCents, coveredCents });

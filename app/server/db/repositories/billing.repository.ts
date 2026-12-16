@@ -4,6 +4,9 @@ import { execute, queryAll, queryFirst } from '../query';
 /**
  * SQL for billing: the billing columns on `users`, call usage
  * (`calls.billing_status`), `subscriptions` and `invoices`.
+ *
+ * Note: `calls.cost` is in US dollars (as reported by Vapi), while
+ * `invoices.amount` is in cents. Cost sums returned here are dollars.
  */
 
 export interface UserBillingRow {
