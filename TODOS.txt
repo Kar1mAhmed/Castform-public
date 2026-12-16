@@ -1,8 +1,0 @@
-- Make tools more smart by using existing ones
-- add secret to vapi webhooks to authenticate requests
-- Check table names make sure all following the same format
-
-
-
-
-= Test that agent not asking about the email in the call
