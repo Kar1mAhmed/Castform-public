@@ -33,7 +33,7 @@ export default function EditContactModal({ show, isLoading, onClose, onUpdateCon
       setPhoneNumber(contact.phone_number as E164Number | undefined);
       setEmail(contact.email || '');
       
-      let remainingInfo = contact.info || '';
+      const remainingInfo = contact.info || '';
       const optionalFields: { [key: string]: (value: string) => void } = {
         Job: setJob,
         Age: setAge,

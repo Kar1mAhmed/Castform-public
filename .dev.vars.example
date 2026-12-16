@@ -1,0 +1,42 @@
+# Local secrets for `npm run dev`. Copy to .dev.vars and fill in.
+# .dev.vars is git-ignored. Only the "Required" block is needed to boot
+# the app; the rest unlock individual features.
+
+# ---- Required -------------------------------------------------------
+# Random string used to sign sessions. Generate with: npx auth secret
+AUTH_SECRET=
+# Random 32+ character string used to encrypt stored third-party tokens
+ENCRYPTION_KEY=
+AUTH_URL=http://localhost:3000
+NEXTAUTH_URL=http://localhost:3000
+API_BASE_URL=http://localhost:3000
+
+# ---- Google sign-in & Calendar (optional) ---------------------------
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# ---- Voice calls via Vapi (optional) --------------------------------
+VAPI_PRIVATE_KEY=
+
+# ---- Website summaries via Gemini (optional) ------------------------
+GEMINI_API_KEY=
+
+# ---- Transactional email via Resend (optional) ----------------------
+RESEND_API_KEY=
+
+# ---- Billing via Stripe (optional; use test-mode keys) --------------
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+STRIPE_PRICE_ID=
+STRIPE_ESSENTIAL_PRODUCT_ID=
+STRIPE_ESSENTIAL_PRICE_ID=
+STRIPE_ASSISTED_PRODUCT_ID=
+STRIPE_ASSISTED_PRICE_ID=
+STRIPE_CUSTOMIZED_PRODUCT_ID=
+STRIPE_CUSTOMIZED_PRICE_ID=
+STRIPE_ENTERPRISE_PRODUCT_ID=
+STRIPE_ENTERPRISE_PRICE_ID=
+
+# ---- /admin page basic auth (optional) ------------------------------
+ADMIN_USERNAME=
+ADMIN_PASSWORD=

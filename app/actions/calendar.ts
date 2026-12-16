@@ -100,7 +100,7 @@ interface CreateMeetingParams {
 }
 
 async function makeCalendarApiCall(userId: string, connection: any, event: any, env: any) {
-    let currentConnection = { ...connection };
+    const currentConnection = { ...connection };
 
     const doFetch = async (accessToken: string) => {
         return await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?sendUpdates=all', {
