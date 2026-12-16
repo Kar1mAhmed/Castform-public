@@ -14,6 +14,7 @@ import {
   getAppUrl,
   getLegacyPriceId,
   getStripe,
+  isStripeTestMode,
   stripeErrorMessage,
 } from '@/server/integrations/stripe';
 import { BadRequestError, NotFoundError, UpstreamError } from '@/server/http/errors';
@@ -451,9 +452,10 @@ export async function setupSubscription(
     throw new UpstreamError('Failed to create customer account', stripeErrorMessage(error));
   }
 
-  // `pm_card_visa` is Stripe's test card: skip attaching it and let the
-  // subscription collect payment instead.
-  const isTestCard = paymentMethodId === 'pm_card_visa';
+  // `pm_card_visa` is Stripe's test card: in test mode, skip attaching it
+  // and let the subscription collect payment instead. Never honour this
+  // shortcut with live keys, or a trial could start without any card.
+  const isTestCard = paymentMethodId === 'pm_card_visa' && isStripeTestMode();
   if (!isTestCard) {
     try {
       await stripe.paymentMethods.attach(paymentMethodId, { customer: customerId });
