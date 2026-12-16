@@ -17,7 +17,7 @@ import {
   isStripeTestMode,
   stripeErrorMessage,
 } from '@/server/integrations/stripe';
-import { BadRequestError, NotFoundError, UpstreamError } from '@/server/http/errors';
+import { AppError, BadRequestError, NotFoundError, UpstreamError } from '@/server/http/errors';
 import { logger } from '@/server/logger';
 import type {
   BillingDashboardData,
@@ -496,6 +496,22 @@ export async function setupSubscription(
     throw new UpstreamError('Failed to create subscription', stripeErrorMessage(error));
   }
   logger.info('Stripe subscription created', { userId: user.id, subscriptionId: subscription.id, status: subscription.status });
+
+  // Only unlock the account when Stripe says the subscription is usable.
+  // An `incomplete` subscription means the first payment failed or needs
+  // customer action. Cancel it so it cannot linger, and leave the user's
+  // status untouched so they can retry (and keep trial eligibility).
+  if (subscription.status !== 'active' && subscription.status !== 'trialing') {
+    try {
+      await stripe.subscriptions.cancel(subscription.id);
+    } catch (error) {
+      logger.warn('Failed to cancel incomplete subscription', { subscriptionId: subscription.id, error });
+    }
+    throw new AppError('Payment could not be completed. Please check your card details and try again.', 402, 'payment_required', {
+      subscriptionId: subscription.id,
+      status: subscription.status,
+    });
+  }
 
   const update = await billingRepo.setUserSubscriptionState(user.id, 'active', true, { touchUpdatedAt: true });
   if (!update.success) {
