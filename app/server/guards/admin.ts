@@ -28,6 +28,24 @@ function parseBasicAuth(header: string | null): { username: string; password: st
 }
 
 /**
+ * Constant-time string comparison. Both values are hashed first so the
+ * comparison neither short-circuits on the first differing byte nor leaks
+ * the length of the expected value.
+ */
+async function timingSafeEqual(a: string, b: string): Promise<boolean> {
+  const encoder = new TextEncoder();
+  const [ha, hb] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(a)),
+    crypto.subtle.digest('SHA-256', encoder.encode(b)),
+  ]);
+  const va = new Uint8Array(ha);
+  const vb = new Uint8Array(hb);
+  let diff = 0;
+  for (let i = 0; i < va.length; i++) diff |= va[i] ^ vb[i];
+  return diff === 0;
+}
+
+/**
  * Checks HTTP Basic credentials against ADMIN_USERNAME / ADMIN_PASSWORD.
  * Throws `UnauthorizedError` when they are missing or wrong.
  */
@@ -35,9 +53,12 @@ export async function requireAdmin(req: NextRequest): Promise<void> {
   const expected = readAdminCredentials();
   const given = parseBasicAuth(req.headers.get('authorization'));
   if (!expected || !given) throw new UnauthorizedError();
-  if (given.username !== expected.username || given.password !== expected.password) {
-    throw new UnauthorizedError();
-  }
+  // Compare both fields every time so timing does not reveal which one failed.
+  const [userOk, passOk] = await Promise.all([
+    timingSafeEqual(given.username, expected.username),
+    timingSafeEqual(given.password, expected.password),
+  ]);
+  if (!userOk || !passOk) throw new UnauthorizedError();
 }
 
 /**
