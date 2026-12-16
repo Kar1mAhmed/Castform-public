@@ -30,7 +30,7 @@ export const batchCallSchema = z.object({
 });
 
 export const listCallsQuerySchema = z.object({
-  contactId: z.string().min(1).optional(),
+  contactId: z.string().optional(),
   limit: z.coerce.number().int().min(0).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });
