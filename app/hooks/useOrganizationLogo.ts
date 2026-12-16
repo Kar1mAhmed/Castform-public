@@ -1,54 +1,40 @@
-import { useState, useEffect } from 'react'
+'use client';
 
-interface OrganizationData {
-  logoUrl: string | null
-  organizationName: string | null
-}
+import { useEffect, useState } from 'react';
+import { loadOrganizationLogoUrl, organizationApi } from '@/features/organization/api';
 
+/** Object URL of the organization's custom logo (or `null`), for the dashboard navigation. */
 export function useOrganizationLogo() {
-  const [logoUrl, setLogoUrl] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const objectUrl: string | null = null;
-    const fetchLogo = async () => {
-      try {
-        const response = await fetch('/api/organization/logo')
-        if (response.ok) {
-          const data = await response.json() as OrganizationData
-          if (data.logoUrl) {
-            try {
-              const imageResponse = await fetch(`/api/organization/logo-url?key=${data.logoUrl}`);
-              if (imageResponse.ok) {
-                const blob = await imageResponse.blob();
-                const objectUrl = URL.createObjectURL(blob);
-                setLogoUrl(objectUrl);
-              } else {
-                setLogoUrl(null);
-              }
-            } catch (e) {
-              console.error('Failed to fetch logo image blob', e);
-              setLogoUrl(null);
-            }
-          } else {
-            setLogoUrl(null);
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching organization logo:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
+    let cancelled = false;
+    let objectUrl: string | null = null;
 
-    fetchLogo();
+    organizationApi
+      .getLogo()
+      .then((data) => loadOrganizationLogoUrl(data.logoUrl))
+      .then((url) => {
+        objectUrl = url;
+        if (cancelled) {
+          if (url) URL.revokeObjectURL(url);
+          return;
+        }
+        setLogoUrl(url);
+      })
+      .catch(() => {
+        // No custom logo: the default Castform logo is shown.
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => {
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-      }
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [])
+  }, []);
 
-  return { logoUrl, loading }
+  return { logoUrl, loading };
 }

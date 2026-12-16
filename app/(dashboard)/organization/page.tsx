@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -8,88 +8,49 @@ import { Label } from '@/components/ui/label'
 import { Upload, Trash2, Building2, Image as ImageIcon, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import Image from 'next/image'
+import { getErrorMessage } from '@/lib/api-client'
+import { useOrganizationBranding } from '@/features/organization/hooks/useOrganizationBranding'
 
-interface OrganizationData {
-  logoUrl: string | null
-  organizationName: string | null
-}
+const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+const MAX_SIZE = 5 * 1024 * 1024 // 5MB
 
 export default function OrganizationPage() {
-  const [orgData, setOrgData] = useState<OrganizationData>({ logoUrl: null, organizationName: null })
-  const [displayLogoUrl, setDisplayLogoUrl] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const {
+    logoKey,
+    displayUrl: displayLogoUrl,
+    isLoading: loading,
+    uploadLogo,
+    deleteLogo,
+  } = useOrganizationBranding()
+  const orgData = { logoUrl: logoKey }
   const [uploading, setUploading] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
-  useEffect(() => {
-    fetchOrganizationData();
-
-    return () => {
-      if (displayLogoUrl) {
-        URL.revokeObjectURL(displayLogoUrl);
-      }
-    };
-  }, []); // Note: displayLogoUrl is intentionally omitted to prevent re-running on its own change.
-
-  const fetchOrganizationData = async () => {
-    try {
-      const response = await fetch('/api/organization/logo')
-      if (response.ok) {
-        const data = await response.json() as OrganizationData;
-        setOrgData(data);
-        if (displayLogoUrl) {
-          URL.revokeObjectURL(displayLogoUrl);
-        }
-        if (data.logoUrl) {
-          try {
-            const imageResponse = await fetch(`/api/organization/logo-url?key=${data.logoUrl}`);
-            if (imageResponse.ok) {
-              const blob = await imageResponse.blob();
-              const objectUrl = URL.createObjectURL(blob);
-              setDisplayLogoUrl(objectUrl);
-            } else {
-              setDisplayLogoUrl(null);
-            }
-          } catch (e) {
-            console.error('Failed to fetch logo image blob', e);
-            setDisplayLogoUrl(null);
-          }
-        } else {
-          setDisplayLogoUrl(null);
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching organization data:', error)
-      toast.error('Failed to load organization data')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      // Validate file type
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
-      if (!allowedTypes.includes(file.type)) {
+      if (!ALLOWED_TYPES.includes(file.type)) {
         toast.error('Invalid file type. Only JPEG, PNG, and WebP are allowed.')
         return
       }
 
-      // Validate file size (max 5MB)
-      const maxSize = 5 * 1024 * 1024 // 5MB
-      if (file.size > maxSize) {
+      if (file.size > MAX_SIZE) {
         toast.error('File too large. Maximum size is 5MB.')
         return
       }
 
       setSelectedFile(file)
-      
-      // Create preview URL
-      const url = URL.createObjectURL(file)
-      setPreviewUrl(url)
+      setPreviewUrl(URL.createObjectURL(file))
+    }
+  }
+
+  const cancelSelection = () => {
+    setSelectedFile(null)
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl)
+      setPreviewUrl(null)
     }
   }
 
@@ -98,29 +59,11 @@ export default function OrganizationPage() {
 
     setUploading(true)
     try {
-      const formData = new FormData()
-      formData.append('logo', selectedFile)
-
-      const response = await fetch('/api/organization/logo', {
-        method: 'POST',
-        body: formData,
-      })
-
-      if (response.ok) {
-        toast.success('Logo uploaded successfully!');
-        fetchOrganizationData(); // Refetch to get the new blob URL
-        setSelectedFile(null);
-        if (previewUrl) {
-          URL.revokeObjectURL(previewUrl);
-          setPreviewUrl(null);
-        }
-      } else {
-        const result = await response.json() as { error?: string };
-        toast.error(result.error || 'Failed to upload logo');
-      }
+      await uploadLogo(selectedFile)
+      toast.success('Logo uploaded successfully!')
+      cancelSelection()
     } catch (error) {
-      console.error('Upload error:', error)
-      toast.error('Failed to upload logo')
+      toast.error(getErrorMessage(error, 'Failed to upload logo'))
     } finally {
       setUploading(false)
     }
@@ -131,33 +74,14 @@ export default function OrganizationPage() {
 
     setDeleting(true)
     try {
-      const response = await fetch('/api/organization/logo', {
-        method: 'DELETE',
-      })
-
-      const result = await response.json() as { success?: boolean; error?: string }
-
-      if (response.ok) {
-        toast.success('Logo deleted successfully!')
-        setOrgData(prev => ({ ...prev, logoUrl: null }))
-        // Trigger a page reload to update the navbar logo
-        window.location.reload()
-      } else {
-        toast.error(result.error || 'Failed to delete logo')
-      }
+      await deleteLogo()
+      toast.success('Logo deleted successfully!')
+      // Reload so the navigation picks up the default logo again.
+      window.location.reload()
     } catch (error) {
-      console.error('Delete error:', error)
-      toast.error('Failed to delete logo')
+      toast.error(getErrorMessage(error, 'Failed to delete logo'))
     } finally {
       setDeleting(false)
-    }
-  }
-
-  const cancelSelection = () => {
-    setSelectedFile(null)
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl)
-      setPreviewUrl(null)
     }
   }
 
