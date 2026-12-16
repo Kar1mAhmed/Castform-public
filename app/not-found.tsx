@@ -1,58 +1,29 @@
-export const runtime = "edge";
+import Link from 'next/link';
+import { PhoneOff } from 'lucide-react';
+
+import { AuthShell } from './components/auth/AuthShell';
+import { Button } from './components/ui/button';
+
+export const runtime = 'edge';
+
+export const metadata = { title: 'Page not found' };
 
 export default function NotFound() {
   return (
-    <>
-      <title>404: This page could not be found.</title>
-      <div style={styles.error}>
-        <div>
-          <style
-            dangerouslySetInnerHTML={{
-              __html: `body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}`,
-            }}
-          />
-          <h1 className="next-error-h1" style={styles.h1}>
-            404
-          </h1>
-          <div style={styles.desc}>
-            <h2 style={styles.h2}>This page could not be found.</h2>
-          </div>
-        </div>
+    <AuthShell
+      icon={PhoneOff}
+      tone="neutral"
+      title="This page doesn’t exist"
+      description="The link may be broken, or the page was moved. Check the address or head back."
+    >
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button asChild className="flex-1">
+          <Link href="/dashboard">Go to dashboard</Link>
+        </Button>
+        <Button asChild variant="outline" className="flex-1">
+          <Link href="/">Castform home</Link>
+        </Button>
       </div>
-    </>
+    </AuthShell>
   );
 }
-
-const styles = {
-  error: {
-    fontFamily:
-      'system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"',
-    height: "100vh",
-    textAlign: "center",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  desc: {
-    display: "inline-block",
-  },
-
-  h1: {
-    display: "inline-block",
-    margin: "0 20px 0 0",
-    padding: "0 23px 0 0",
-    fontSize: 24,
-    fontWeight: 500,
-    verticalAlign: "top",
-    lineHeight: "49px",
-  },
-
-  h2: {
-    fontSize: 14,
-    fontWeight: 400,
-    lineHeight: "49px",
-    margin: 0,
-  },
-} as const;
