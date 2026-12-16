@@ -11,7 +11,6 @@ export async function createCalendarConnection(connection: CalendarConnection): 
         const encryptedConnection = await encryptConnection(connection);
 
 
-        console.log(`creating db connection with: ${JSON.stringify(connection)}`);
 
         const result = await db
             .prepare(`

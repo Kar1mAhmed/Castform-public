@@ -64,7 +64,6 @@ export async function GET(request: Request) {
 
         const profile: { email?: string; sub?: string } = await profileResponse.json();
 
-        console.log('Profile response:', JSON.stringify(profile, null, 2));
 
         if (!profile?.email) {
             console.error('Profile missing email:', profile);
@@ -85,7 +84,6 @@ export async function GET(request: Request) {
             bookings_count: existingConnection?.bookings_count || 0,
         };
 
-        console.log("Creating or updating calendar connection: ", JSON.stringify(newConnection));
 
         if (existingConnection) {
             await updateCalendarConnection(session.user.id, newConnection);
