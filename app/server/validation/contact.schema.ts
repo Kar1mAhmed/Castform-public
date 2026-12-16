@@ -48,6 +48,14 @@ const optionalText = z
   .nullish()
   .transform((val) => val ?? null);
 
+/**
+ * Upper bounds for bulk requests. They keep one request within D1's
+ * per-invocation query limit (inserts are packed 16 rows per statement,
+ * deletes 99 ids per statement) and the Worker's CPU/memory budget.
+ */
+export const MAX_BULK_IMPORT_CONTACTS = 5000;
+export const MAX_BULK_DELETE_CONTACTS = 1000;
+
 export const createContactSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
   phone_number: phoneNumber,
@@ -72,19 +80,24 @@ export type UpdateContactInput = z.infer<typeof updateContactSchema>;
  */
 export const bulkImportSchema = z.object({
   list_id: z.string().nonempty({ message: 'Contact list ID is required' }),
-  contacts: z.array(
-    z.object({
-      name: z.string().min(1, 'Name is required'),
-      phone_number: z.string(),
-      email: z.string().nullish(),
-      info: z.string().nullish(),
-    }),
-  ),
+  contacts: z
+    .array(
+      z.object({
+        name: z.string().min(1, 'Name is required'),
+        phone_number: z.string(),
+        email: z.string().nullish(),
+        info: z.string().nullish(),
+      }),
+    )
+    .max(MAX_BULK_IMPORT_CONTACTS, `At most ${MAX_BULK_IMPORT_CONTACTS} contacts can be imported at once`),
 });
 export type BulkImportInput = z.infer<typeof bulkImportSchema>;
 
 export const bulkDeleteSchema = z.object({
-  contactIds: z.array(z.string()).min(1, 'At least one contact ID is required'),
+  contactIds: z
+    .array(z.string())
+    .min(1, 'At least one contact ID is required')
+    .max(MAX_BULK_DELETE_CONTACTS, `At most ${MAX_BULK_DELETE_CONTACTS} contacts can be deleted at once`),
   contactListId: z.union([z.string(), z.number()]),
 });
 export type BulkDeleteInput = z.infer<typeof bulkDeleteSchema>;
