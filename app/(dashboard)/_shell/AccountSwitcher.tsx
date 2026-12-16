@@ -47,7 +47,7 @@ export function AccountSwitcher({ collapsed = false }: { collapsed?: boolean }) 
         aria-label={`Account: ${activeAccount.name}. Switch account`}
         title={collapsed ? activeAccount.name : undefined}
         className={cn(
-          'h-12 border-transparent bg-transparent px-2 shadow-none hover:border-border hover:bg-muted',
+          'h-12 border-transparent bg-transparent px-2 shadow-none hover:border-border hover:bg-muted [&>span]:flex',
           collapsed && 'justify-center px-0 [&>svg]:hidden',
         )}
       >
