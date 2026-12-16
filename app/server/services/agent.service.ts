@@ -1,0 +1,160 @@
+import 'server-only';
+import { getCalendarConnection } from '@/lib/calendar/calendar';
+import { BadRequestError, NotFoundError } from '@/server/http';
+import { getEnv } from '@/server/env';
+import { logger } from '@/server/logger';
+import { vapi, type VapiAssistantPayload } from '@/server/integrations/vapi';
+import * as agentRepo from '@/server/db/repositories/agent.repository';
+import type { AgentRow, AgentUpdate } from '@/server/db/repositories/agent.repository';
+import type { CreateAgentInput, UpdateAgentInput } from '@/server/validation/agent.schema';
+import { assertCanMakeCalls } from './call-eligibility';
+import { BOOK_MEETING_TOOL, buildBookMeetingTool, buildSystemPrompt } from './agent-prompt';
+
+function apiBaseUrl(): string {
+  let url: string | undefined;
+  try {
+    url = getEnv().API_BASE_URL;
+  } catch {
+    url = undefined;
+  }
+  return url || process.env.API_BASE_URL || '';
+}
+
+async function assertCalendarConnected(accountId: string, message: string): Promise<void> {
+  const connection = await getCalendarConnection(accountId);
+  if (!connection) throw new BadRequestError(message);
+}
+
+interface AssistantFields {
+  name: string;
+  first_message?: string | null;
+  transcriber_provider: string;
+  transcriber_model: string;
+  model_provider: string;
+  model_name: string;
+  voice_provider: string;
+  voice_id: string;
+  language?: string | null;
+}
+
+function buildAssistantPayload(fields: AssistantFields, prompt: string, toolIds: string[] | undefined): VapiAssistantPayload {
+  return {
+    transcriber: { provider: fields.transcriber_provider, model: fields.transcriber_model },
+    model: {
+      provider: fields.model_provider,
+      model: fields.model_name,
+      messages: [{ role: 'system', content: prompt }],
+      ...(toolIds && { toolIds }),
+    },
+    voice: {
+      provider: fields.voice_provider,
+      voiceId: fields.voice_id,
+      ...(fields.language && fields.voice_provider === '11labs' && { language: fields.language }),
+    },
+    name: fields.name,
+    firstMessage: fields.first_message ?? undefined,
+  };
+}
+
+export function listAgents(accountId: string): Promise<AgentRow[]> {
+  return agentRepo.listByAccount(accountId);
+}
+
+/** Creates the Vapi assistant (and booking tool, if requested) and stores the agent. */
+export async function createAgent(accountId: string, input: CreateAgentInput) {
+  await assertCanMakeCalls(accountId, 'Agent creation failed, make sure you have a valid subscription');
+
+  let vapiToolId: string | null = null;
+  if (input.tool === BOOK_MEETING_TOOL) {
+    await assertCalendarConnected(
+      accountId,
+      'You must connect a calendar before creating an agent with the booking tool.',
+    );
+    const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl(), 'create'));
+    vapiToolId = tool.id;
+  }
+
+  const prompt = buildSystemPrompt(input, 'create');
+  const assistant = await vapi.assistants.create(
+    buildAssistantPayload(input, prompt, vapiToolId ? [vapiToolId] : undefined),
+  );
+
+  await agentRepo.insert({
+    id: assistant.id,
+    accountId,
+    name: input.name,
+    description: input.description || null,
+    prompt,
+    agent_goal: input.agent_goal,
+    website_url: input.website_url || null,
+    website_summary: input.website_summary || null,
+    tone: input.tone,
+    pacing: input.pacing,
+    transcriber_provider: input.transcriber_provider,
+    transcriber_model: input.transcriber_model,
+    model_provider: input.model_provider,
+    model_name: input.model_name,
+    voice_provider: input.voice_provider,
+    voice_id: input.voice_id,
+    language: input.language || 'en',
+    first_message: input.first_message || null,
+    tool: input.tool || null,
+    vapi_tool_id: vapiToolId,
+  });
+
+  logger.info('Agent created', { agentId: assistant.id, accountId });
+  return agentRepo.findForAccount(assistant.id, accountId);
+}
+
+/** Applies a partial update to the agent, keeping Vapi (assistant + booking tool) in sync. */
+export async function updateAgent(accountId: string, input: UpdateAgentInput): Promise<void> {
+  const { id: agentId, ...changes } = input;
+
+  const current = await agentRepo.findForAccount(agentId, accountId);
+  if (!current) throw new NotFoundError('Agent not found');
+
+  const merged = { ...current, ...changes };
+
+  if (merged.tool === BOOK_MEETING_TOOL) {
+    await assertCalendarConnected(
+      accountId,
+      'You must connect a calendar before enabling the booking tool for an agent.',
+    );
+  }
+
+  let vapiToolId = current.vapi_tool_id;
+  let toolIds: string[] = vapiToolId ? [vapiToolId] : [];
+
+  const toolChanged = current.tool !== changes.tool;
+  if (toolChanged) {
+    if (current.vapi_tool_id && changes.tool !== BOOK_MEETING_TOOL) {
+      // Tool removed.
+      await vapi.tools.delete(current.vapi_tool_id).catch((error) => {
+        logger.warn('Failed to delete Vapi booking tool', { toolId: current.vapi_tool_id, error });
+      });
+      vapiToolId = null;
+      toolIds = [];
+    } else if (!current.vapi_tool_id && changes.tool === BOOK_MEETING_TOOL) {
+      // Tool added.
+      const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl(), 'update'));
+      vapiToolId = tool.id;
+      toolIds = [vapiToolId];
+    }
+  }
+
+  const prompt = buildSystemPrompt(merged, 'update');
+  await vapi.assistants.update(current.id, buildAssistantPayload(merged, prompt, toolIds));
+
+  const update: AgentUpdate = { ...changes, prompt, vapi_tool_id: vapiToolId };
+  await agentRepo.update(agentId, accountId, update);
+}
+
+/** Deletes the Vapi assistant, then the agent row. */
+export async function deleteAgent(accountId: string, agentId: string): Promise<void> {
+  const agent = await agentRepo.findForAccount(agentId, accountId);
+  if (!agent) throw new NotFoundError('Agent not found');
+
+  await vapi.assistants.delete(agent.id);
+  await agentRepo.deleteForAccount(agentId, accountId);
+  logger.info('Agent deleted', { agentId, accountId });
+}
