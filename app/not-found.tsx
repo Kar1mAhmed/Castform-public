@@ -17,10 +17,10 @@ export default function NotFound() {
       description="The link may be broken, or the page was moved. Check the address or head back."
     >
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button asChild className="flex-1">
+        <Button asChild className="sm:flex-1">
           <Link href="/dashboard">Go to dashboard</Link>
         </Button>
-        <Button asChild variant="outline" className="flex-1">
+        <Button asChild variant="outline" className="sm:flex-1">
           <Link href="/">Castform home</Link>
         </Button>
       </div>
