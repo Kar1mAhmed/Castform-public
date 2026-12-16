@@ -82,6 +82,16 @@ interface ActionEmail {
   footer: string;
 }
 
+/** Escapes text interpolated into email HTML (user names are user-controlled). */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function renderActionEmail(e: ActionEmail): Pick<EmailMessage, 'html' | 'text'> {
   const html = `<!DOCTYPE html>
 <html>
@@ -95,13 +105,13 @@ function renderActionEmail(e: ActionEmail): Pick<EmailMessage, 'html' | 'text'> 
       <h1 style="color: white; margin: 0; font-size: 28px;">${e.heading}</h1>
     </div>
     <div style="background: #f8f9fa; padding: 30px; border-radius: 0 0 10px 10px;">
-      <h2 style="color: #333; margin-top: 0;">Hi ${e.name},</h2>
+      <h2 style="color: #333; margin-top: 0;">Hi ${escapeHtml(e.name)},</h2>
       <p style="font-size: 16px; margin-bottom: 25px;">${e.intro}</p>
       <div style="text-align: center; margin: 30px 0;">
-        <a href="${e.url}" style="background: ${e.buttonColor}; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; font-size: 16px;">${e.buttonLabel}</a>
+        <a href="${escapeHtml(e.url)}" style="background: ${e.buttonColor}; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; font-size: 16px;">${e.buttonLabel}</a>
       </div>
       <p style="font-size: 14px; color: #666; margin-top: 30px;">If the button doesn't work, you can copy and paste this link into your browser:</p>
-      <p style="font-size: 14px; color: ${e.buttonColor}; word-break: break-all;">${e.url}</p>
+      <p style="font-size: 14px; color: ${e.buttonColor}; word-break: break-all;">${escapeHtml(e.url)}</p>
       <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
       <p style="font-size: 12px; color: #999; text-align: center;">${e.footer}</p>
     </div>
@@ -126,7 +136,7 @@ The Castform Voice Team`;
 
 /** Sends the "verify your email" message with a link to /verify-email. */
 export function sendVerificationEmail(email: string, name: string, token: string): Promise<boolean> {
-  const url = appUrl(`/verify-email?token=${token}`);
+  const url = appUrl(`/verify-email?token=${encodeURIComponent(token)}`);
   return sendEmail({
     to: email,
     subject: 'Verify your Castform Voice account',
@@ -147,7 +157,7 @@ export function sendVerificationEmail(email: string, name: string, token: string
 
 /** Sends the password reset message with a link to /reset-password. */
 export function sendPasswordResetEmail(email: string, name: string, token: string): Promise<boolean> {
-  const url = appUrl(`/reset-password?token=${token}`);
+  const url = appUrl(`/reset-password?token=${encodeURIComponent(token)}`);
   return sendEmail({
     to: email,
     subject: 'Reset your Castform Voice password',
