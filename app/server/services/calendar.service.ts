@@ -59,6 +59,23 @@ export async function deleteCalendarConnection(userId: string): Promise<void> {
 // OAuth
 // ---------------------------------------------------------------------------
 
+/** Cookie that carries the OAuth `state` nonce between the connect action and the callback. */
+export const OAUTH_STATE_COOKIE = 'gcal_oauth_state';
+export const OAUTH_STATE_MAX_AGE_SECONDS = 10 * 60;
+
+/** A random, single-use OAuth `state` value (128 bits, hex). */
+export function createOAuthState(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Compares the state Google echoed back with the one stored in the user's cookie, in constant time. */
+export function isValidOAuthState(returned: string | null, expected: string | undefined): boolean {
+  if (!returned || !expected || returned.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < returned.length; i++) diff |= returned.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
 /** URL to send the user to so they can grant calendar access. */
 export function getAuthorizationUrl(state: string): string {
   return google.buildAuthorizationUrl(state);

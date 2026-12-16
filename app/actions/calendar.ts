@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import * as calendarService from '@/server/services/calendar.service';
@@ -11,7 +12,18 @@ export async function connectGoogleCalendar() {
         throw new Error('User must be authenticated to connect a calendar.');
     }
 
-    redirect(calendarService.getAuthorizationUrl(session.user.id));
+    // A random state bound to this browser via an httpOnly cookie protects the
+    // callback against login-CSRF (connecting an attacker's Google account).
+    const state = calendarService.createOAuthState();
+    (await cookies()).set(calendarService.OAUTH_STATE_COOKIE, state, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/api/oauth/google',
+        maxAge: calendarService.OAUTH_STATE_MAX_AGE_SECONDS,
+    });
+
+    redirect(calendarService.getAuthorizationUrl(state));
 }
 
 export async function disconnectCalendar(userId: string) {

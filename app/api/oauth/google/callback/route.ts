@@ -1,32 +1,40 @@
-import { redirect } from 'next/navigation';
+import { NextResponse, type NextRequest } from 'next/server';
 import { auth } from '@/lib/auth';
 import { logger } from '@/server/logger';
 import * as calendarService from '@/server/services/calendar.service';
 
 export const runtime = 'edge';
 
+/** The state nonce is single-use: every outcome of the callback clears it. */
+function clearState(response: NextResponse) {
+  response.cookies.delete({ name: calendarService.OAUTH_STATE_COOKIE, path: '/api/oauth/google' });
+  return response;
+}
+
+function text(body: string, status: number) {
+  return clearState(new NextResponse(body, { status }));
+}
+
 /** Google redirects here after the user grants calendar access. */
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const session = await auth();
   const userId = session?.user?.id;
 
-  const url = new URL(request.url);
-  const code = url.searchParams.get('code');
-  const state = url.searchParams.get('state');
+  const code = request.nextUrl.searchParams.get('code');
+  const state = request.nextUrl.searchParams.get('state');
+  const expectedState = request.cookies.get(calendarService.OAUTH_STATE_COOKIE)?.value;
 
-  if (!userId || !state || state !== userId) {
-    return new Response('Invalid state parameter. CSRF attack detected.', { status: 403 });
+  if (!userId || !calendarService.isValidOAuthState(state, expectedState)) {
+    return text('Invalid state parameter. CSRF attack detected.', 403);
   }
-  if (!code) {
-    return new Response('Missing authorization code.', { status: 400 });
-  }
+  if (!code) return text('Missing authorization code.', 400);
 
   try {
     await calendarService.connectWithAuthorizationCode(userId, code);
   } catch (error) {
     logger.error('Google OAuth callback failed', error instanceof Error ? error.message : error);
-    return new Response('An error occurred during the OAuth callback.', { status: 500 });
+    return text('An error occurred during the OAuth callback.', 500);
   }
 
-  redirect('/calendar');
+  return clearState(NextResponse.redirect(new URL('/calendar', request.url), 307));
 }
