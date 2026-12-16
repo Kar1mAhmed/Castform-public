@@ -24,16 +24,7 @@ const LANGUAGE_NAMES: Record<string, string> = {
   nl: 'Dutch',
 };
 
-/**
- * Which flow the prompt/tool is built for. Creation and update historically
- * used slightly different booking instructions; kept separate for now.
- */
-export type BookingVariant = 'create' | 'update';
-
-const BOOKING_PROMPTS: Record<BookingVariant, string> = {
-  create: `You are a professional scheduling assistant. Your goal is to efficiently book appointment. You must collect a suitable date and time. Today's date is {{now}}. If the tool fails, apologize and explain that you'll need to try again, don't mention any links or websites about booking a meeting, also confirm the time zone for the user.`,
-  update: `You are a professional scheduling assistant. Your goal is to efficiently book appointments by collecting the date and time for the meeting. Today's date is {{now}}. If the tool fails, apologize and explain that you'll need to try again.`,
-};
+const BOOKING_PROMPT = `You are a professional scheduling assistant. Your goal is to efficiently book appointment. You must collect a suitable date and time. Today's date is {{now}}. If the tool fails, apologize and explain that you'll need to try again, don't mention any links or websites about booking a meeting, also confirm the time zone for the user.`;
 
 /** The base system prompt: goal, knowledge base, tone, language and contact variables. */
 export function buildBasePrompt(fields: AgentPromptFields): string {
@@ -61,21 +52,13 @@ export function buildBasePrompt(fields: AgentPromptFields): string {
 }
 
 /** The full system prompt, prefixed with booking instructions when the agent books meetings. */
-export function buildSystemPrompt(
-  fields: AgentPromptFields & { tool?: string | null },
-  variant: BookingVariant,
-): string {
+export function buildSystemPrompt(fields: AgentPromptFields & { tool?: string | null }): string {
   const base = buildBasePrompt(fields);
-  return fields.tool === BOOK_MEETING_TOOL ? `${BOOKING_PROMPTS[variant]}\n\n${base}` : base;
+  return fields.tool === BOOK_MEETING_TOOL ? `${BOOKING_PROMPT}\n\n${base}` : base;
 }
 
 /** The Vapi `apiRequest` tool that lets the agent book a meeting on the account's calendar. */
-export function buildBookMeetingTool(
-  accountId: string,
-  apiBaseUrl: string,
-  variant: BookingVariant,
-): VapiApiRequestToolPayload {
-  const isCreate = variant === 'create';
+export function buildBookMeetingTool(accountId: string, apiBaseUrl: string): VapiApiRequestToolPayload {
   return {
     name: 'bookMeeting',
     type: 'apiRequest',
@@ -90,18 +73,15 @@ export function buildBookMeetingTool(
         },
         attendeeEmail: {
           type: 'string',
-          description: isCreate
-            ? "The email address of the person {{email}} to book the meeting with. This should be the user you are talking to, keep it empty if you don't have an email, don't ask the user about it"
-            : 'The email address of the person to book the meeting with. This should be the user you are talking to.',
+          description:
+            "The email address of the person {{email}} to book the meeting with. This should be the user you are talking to, keep it empty if you don't have an email, don't ask the user about it",
         },
         description: {
           type: 'string',
-          description: isCreate
-            ? 'A brief summary or title for the meeting, with the user phone number {{phone_number}}'
-            : 'A brief summary or title for the meeting.',
+          description: 'A brief summary or title for the meeting, with the user phone number {{phone_number}}',
         },
       },
-      required: isCreate ? ['dateTime', 'description'] : ['dateTime', 'attendeeEmail', 'description'],
+      required: ['dateTime', 'description'],
     },
   };
 }

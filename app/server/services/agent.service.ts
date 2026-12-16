@@ -70,11 +70,11 @@ export async function createAgent(accountId: string, input: CreateAgentInput) {
       accountId,
       'You must connect a calendar before creating an agent with the booking tool.',
     );
-    const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl(), 'create'));
+    const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl()));
     vapiToolId = tool.id;
   }
 
-  const prompt = buildSystemPrompt(input, 'create');
+  const prompt = buildSystemPrompt(input);
   const assistant = await vapi.assistants.create(
     buildAssistantPayload(input, prompt, vapiToolId ? [vapiToolId] : undefined),
   );
@@ -135,12 +135,12 @@ export async function updateAgent(accountId: string, input: UpdateAgentInput): P
     });
     vapiToolId = null;
   } else if (wantsBookingTool && !vapiToolId) {
-    const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl(), 'update'));
+    const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl()));
     vapiToolId = tool.id;
   }
   const toolIds = vapiToolId ? [vapiToolId] : [];
 
-  const prompt = buildSystemPrompt(merged, 'update');
+  const prompt = buildSystemPrompt(merged);
   await vapi.assistants.update(current.id, buildAssistantPayload(merged, prompt, toolIds));
 
   const update: AgentUpdate = { ...changes, prompt, vapi_tool_id: vapiToolId };
