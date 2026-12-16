@@ -6,6 +6,17 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import * as calendarService from '@/server/services/calendar.service';
 
+/**
+ * Server actions are public POST endpoints, so every action that takes a
+ * userId must check it belongs to the signed-in user.
+ */
+async function requireCalendarOwner(userId: string) {
+    const session = await auth();
+    if (!session?.user?.id || session.user.id !== userId) {
+        throw new Error('Not authorized to manage this calendar.');
+    }
+}
+
 export async function connectGoogleCalendar() {
     const session = await auth();
     if (!session?.user?.id) {
@@ -27,6 +38,7 @@ export async function connectGoogleCalendar() {
 }
 
 export async function disconnectCalendar(userId: string) {
+    await requireCalendarOwner(userId);
     await calendarService.deleteCalendarConnection(userId);
     revalidatePath('/calendar');
 }
@@ -39,12 +51,14 @@ export async function createBooking(
     endTime: Date,
     timeZone: string = 'UTC'
 ) {
+    await requireCalendarOwner(userId);
     const event = await calendarService.createCalendarEvent(userId, { summary, description, startTime, endTime, timeZone });
     revalidatePath('/calendar');
     return event;
 }
 
 export async function createTestBooking(userId: string) {
+    await requireCalendarOwner(userId);
     await calendarService.createTestBooking(userId);
     revalidatePath('/calendar');
 }
@@ -60,6 +74,7 @@ interface CreateMeetingParams {
 }
 
 export async function createMeeting({ userId, ...input }: CreateMeetingParams) {
+    await requireCalendarOwner(userId);
     const event = await calendarService.createCalendarEvent(userId, input);
     revalidatePath('/calendar');
     return event;
