@@ -1,6 +1,6 @@
 'use server';
 
-import { auth, signOut } from "@/lib/auth";
+import { auth } from "@/lib/auth";
 import { deleteCalendarConnection, getCalendarConnection, updateCalendarConnection, createCalendarConnection } from '@/lib/calendar/calendar';
 import { revalidatePath } from 'next/cache';
 import { getRequestContext } from '@cloudflare/next-on-pages';
@@ -132,12 +132,11 @@ async function makeCalendarApiCall(userId: string, connection: any, event: any, 
         const refreshedTokens: { access_token: string; expires_in: number; error?: string } = await response.json();
 
         if (!response.ok) {
-            await signOut({ redirect: false });
             throw new Error(`Failed to refresh token: ${refreshedTokens.error || JSON.stringify(refreshedTokens)}`);
         }
 
         currentConnection.access_token = refreshedTokens.access_token;
-        currentConnection.expires_at = Math.floor(Date.now() / 1000) + refreshedTokens.expires_in;
+        currentConnection.expires_at = Date.now() + refreshedTokens.expires_in * 1000;
         await updateCalendarConnection(userId, currentConnection);
 
         // Retry the request with the new token
