@@ -115,8 +115,7 @@ function prepareImportRow(row: BulkImportInput['contacts'][number]): NewContact 
 /**
  * Imports contacts into a list: validates and normalises each row, skips
  * phone numbers that are already in the list or repeated in the file,
- * reports
- * every skipped row, and inserts the rest in one atomic batch.
+ * reports every skipped row, and inserts the rest in one atomic batch.
  */
 export async function bulkImportContacts(accountId: string, input: BulkImportInput): Promise<BulkImportResult> {
   await assertCanCreateContacts(accountId);
