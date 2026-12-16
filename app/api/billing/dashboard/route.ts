@@ -1,16 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getEffectiveUserId } from '@/lib/context';
-import { getBillingDashboardData } from '@/lib/billing';
+import { handle, ok, requireContext } from '@/server/http';
+import * as billingService from '@/server/services/billing.service';
 
 export const runtime = 'edge';
 
-export async function GET(req: NextRequest) {
-  try {
-    const effectiveUserId = await getEffectiveUserId(req);
-    const dashboardData = await getBillingDashboardData(effectiveUserId);
-    return NextResponse.json(dashboardData);
-  } catch (error) {
-    console.error('Error fetching billing dashboard data:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-  }
-}
+/** Billing overview for the active account (personal or team owner). */
+export const GET = handle(async (req) => {
+  const { accountId } = await requireContext(req);
+  return ok(await billingService.getBillingDashboardData(accountId));
+});
