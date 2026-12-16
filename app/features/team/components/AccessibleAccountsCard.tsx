@@ -1,8 +1,7 @@
 import { LogIn, Users } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui';
 import type { AccessibleAccount } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { StatusPill } from '@/features/shared/ui';
 import { contextValueFor } from '../lib/members';
 
 interface AccessibleAccountsCardProps {
@@ -41,10 +40,8 @@ export function AccessibleAccountsCard({
                   aria-current={isActive ? 'true' : undefined}
                   className={cn(
                     'flex w-full items-center justify-between rounded-lg border p-3 text-left transition-colors',
-                    'hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-gray-800',
-                    isActive
-                      ? 'border-primary bg-primary/5'
-                      : 'border-gray-200 dark:border-gray-700',
+                    'hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isActive ? 'border-primary bg-primary-soft' : 'border-border',
                   )}
                 >
                   <span className="flex items-center gap-3">
@@ -54,20 +51,18 @@ export function AccessibleAccountsCard({
                     )}
                     <span>
                       <span className="block font-medium">{account.name}</span>
-                      <span className="block text-sm text-gray-600 dark:text-gray-400">
-                        {account.email}
-                      </span>
+                      <span className="block text-sm text-muted-foreground">{account.email}</span>
                     </span>
                   </span>
                   <span className="flex items-center gap-2">
-                    <StatusPill tone={account.isOwner ? 'info' : 'neutral'}>
+                    <Badge variant={account.isOwner ? 'info' : 'secondary'}>
                       {account.isOwner ? 'Owner' : 'Member'}
-                    </StatusPill>
+                    </Badge>
                     {isActive ? (
-                      <StatusPill tone="success">Active</StatusPill>
+                      <Badge variant="success">Active</Badge>
                     ) : (
                       <LogIn
-                        className="h-4 w-4 text-gray-400"
+                        className="h-4 w-4 text-muted-foreground"
                         aria-label="Switch to this account"
                       />
                     )}

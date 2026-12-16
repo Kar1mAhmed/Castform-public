@@ -2,10 +2,16 @@
 
 import { useState } from 'react';
 import { UserPlus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Field, Spinner } from '@/features/shared/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Field,
+  Input,
+} from '@/components/ui';
 
 interface InviteMemberCardProps {
   /** Resolves `true` when the invitation was sent (the field is then cleared). */
@@ -39,7 +45,7 @@ export function InviteMemberCard({ onInvite }: InviteMemberCardProps) {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Field id="invite-email" label="Email Address">
+          <Field label="Email Address">
             <Input
               id="invite-email"
               type="email"
@@ -50,8 +56,7 @@ export function InviteMemberCard({ onInvite }: InviteMemberCardProps) {
               required
             />
           </Field>
-          <Button type="submit" disabled={isSending} className="w-full">
-            {isSending && <Spinner size="sm" label={null} className="mr-2 text-current" />}
+          <Button type="submit" loading={isSending} className="w-full">
             {isSending ? 'Sending...' : 'Send Invitation'}
           </Button>
         </form>

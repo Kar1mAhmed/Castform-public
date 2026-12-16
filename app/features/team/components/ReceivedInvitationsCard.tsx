@@ -1,6 +1,5 @@
 import { Check, Mail, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui';
 import type { TeamInvitation } from '@/lib/types';
 import { formatTeamDate } from '../lib/members';
 
@@ -35,22 +34,22 @@ export function ReceivedInvitationsCard({
             return (
               <li
                 key={invitation.id}
-                className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-blue-900 dark:bg-blue-900/20"
+                className="flex flex-col gap-3 rounded-lg border border-primary/15 bg-primary-soft p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
                   <p className="font-medium">
                     {invitation.owner_name} invited you to join their team
                   </p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                  <p className="text-sm text-muted-foreground">
                     {invitation.owner_email} • {formatTeamDate(invitation.invited_at)}
                   </p>
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Expires: {formatTeamDate(invitation.expires_at)}
                   </p>
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={() => onAccept(invitation.id)} disabled={busy}>
-                    <Check className="mr-1 h-4 w-4" aria-hidden="true" />
+                    <Check className="h-4 w-4" aria-hidden="true" />
                     Accept
                   </Button>
                   <Button
@@ -59,7 +58,7 @@ export function ReceivedInvitationsCard({
                     onClick={() => onRefuse(invitation.id)}
                     disabled={busy}
                   >
-                    <X className="mr-1 h-4 w-4" aria-hidden="true" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                     Refuse
                   </Button>
                 </div>

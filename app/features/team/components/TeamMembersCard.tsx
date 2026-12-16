@@ -1,14 +1,21 @@
 import { Calendar, Clock, Mail, Trash2, Users } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { EmptyState, StatusPill } from '@/features/shared/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+} from '@/components/ui';
 import type { TeamMember } from '../api';
 import { formatTeamDate, getJoinedDate, isPendingInvitation } from '../lib/members';
 
 function MemberStatus({ status }: { status: string }) {
-  if (status === 'active') return <StatusPill tone="success">Active</StatusPill>;
-  if (status === 'pending') return <StatusPill tone="warning">Pending</StatusPill>;
-  return <StatusPill>{status}</StatusPill>;
+  if (status === 'active') return <Badge variant="success">Active</Badge>;
+  if (status === 'pending') return <Badge variant="warning">Pending</Badge>;
+  return <Badge variant="secondary">{status}</Badge>;
 }
 
 interface TeamMembersCardProps {
@@ -41,19 +48,19 @@ export function TeamMembersCard({ members, onRemove }: TeamMembersCardProps) {
               return (
                 <li
                   key={member.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                  className="flex items-center justify-between gap-3 rounded-lg border p-3"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate font-medium">{member.member_email}</p>
                       {isPendingInvitation(member) && (
-                        <StatusPill tone="info">
+                        <Badge variant="info">
                           <Mail className="h-3 w-3" aria-hidden="true" />
                           Not signed up yet
-                        </StatusPill>
+                        </Badge>
                       )}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       <MemberStatus status={member.status} />
                       <span>
                         <Calendar className="mr-1 inline h-3 w-3" aria-hidden="true" />
@@ -71,7 +78,7 @@ export function TeamMembersCard({ members, onRemove }: TeamMembersCardProps) {
                     size="icon"
                     variant="ghost"
                     onClick={() => onRemove(member)}
-                    className="flex-shrink-0 text-red-600 hover:text-red-700"
+                    className="flex-shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                     aria-label={`Remove ${member.member_email}`}
                     title="Remove member"
                   >
