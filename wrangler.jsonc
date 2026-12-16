@@ -1,0 +1,31 @@
+// Cloudflare Pages configuration for Castform.
+// For local development the IDs below can stay as-is: Wrangler simulates
+// D1, KV and R2 on disk under .wrangler/. Replace them with your real
+// resource IDs before deploying (see docs/deployment.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "castform-voice",
+  "compatibility_date": "2025-07-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "pages_build_output_dir": ".vercel/output/static",
+  "d1_databases": [
+    {
+      "binding": "CASTFORM_DB",
+      "database_name": "castform-voice",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "CASTFORM_KV",
+      "id": "00000000000000000000000000000000"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "CASTFORM_R2",
+      "bucket_name": "castform-assets"
+    }
+  ]
+}
