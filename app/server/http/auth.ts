@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import type { Session } from 'next-auth';
-import { auth } from '@/lib/auth';
-import { resolveActiveContext, type ActiveContext } from '@/lib/context';
+import { auth } from '@/server/auth';
+import { resolveActiveContext, type ActiveContext } from '@/server/services/context.service';
 import { ForbiddenError, UnauthorizedError } from './errors';
 
 export interface RequestContext {

@@ -16,11 +16,7 @@ interface EmailMessage {
   text: string;
 }
 
-type EmailEnv = CloudflareEnv & {
-  RESEND_API_KEY?: string;
-  EMAIL_FROM?: string;
-  NEXTAUTH_URL?: string;
-};
+type EmailEnv = CloudflareEnv;
 
 const DEFAULT_FROM = 'Castform Voice <noreply@castformvoice.com>';
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';

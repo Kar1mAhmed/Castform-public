@@ -1,4 +1,4 @@
-import { checkUserCallEligibility } from '@/lib/billing';
+import { assertCanMakeCalls } from './call-eligibility';
 import { ForbiddenError, NotFoundError } from '@/server/http';
 import { logger } from '@/server/logger';
 import * as contactRepo from '@/server/db/repositories/contact.repository';
@@ -30,20 +30,9 @@ export interface BulkImportResult {
   ignoredContacts: IgnoredContact[];
 }
 
-/**
- * Creating contacts requires a billing state that allows calls. Throws 403
- * with the eligibility details otherwise.
- */
-async function assertCanCreateContacts(accountId: string): Promise<void> {
-  const eligibility = await checkUserCallEligibility(accountId);
-  if (!eligibility.canMakeCall) {
-    throw new ForbiddenError('Creating contact failed, make sure you have a valid subscription', {
-      reason: eligibility.reason,
-      currentUsage: eligibility.currentUsage,
-      usageLimit: eligibility.thresholdAmount,
-      subscriptionStatus: eligibility.subscriptionStatus,
-    });
-  }
+/** Creating contacts requires a billing state that allows calls (403 otherwise). */
+function assertCanCreateContacts(accountId: string): Promise<void> {
+  return assertCanMakeCalls(accountId, 'Creating contact failed, make sure you have a valid subscription');
 }
 
 export async function listContacts(accountId: string, listId: string): Promise<Contact[]> {

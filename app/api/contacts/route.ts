@@ -2,6 +2,7 @@ import { created, handle, ok, parseJson, requireContext } from '@/server/http';
 import { createContactSchema } from '@/server/validation/contact.schema';
 import * as contactService from '@/server/services/contact.service';
 import * as contactListService from '@/server/services/contact-list.service';
+import { withEligibilityErrors } from '@/server/services/call-eligibility';
 
 export const runtime = 'edge';
 
@@ -17,9 +18,11 @@ export const GET = handle(async (req) => {
   return ok(await contactListService.listContactLists(accountId));
 });
 
-export const POST = handle(async (req) => {
-  const { accountId } = await requireContext(req);
-  const input = await parseJson(req, createContactSchema);
-  await contactService.createContact(accountId, input);
-  return created({ success: true });
-});
+export const POST = handle(
+  withEligibilityErrors(async (req) => {
+    const { accountId } = await requireContext(req);
+    const input = await parseJson(req, createContactSchema);
+    await contactService.createContact(accountId, input);
+    return created({ success: true });
+  }),
+);

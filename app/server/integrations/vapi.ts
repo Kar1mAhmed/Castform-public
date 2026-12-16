@@ -50,6 +50,11 @@ export interface VapiApiRequestToolPayload {
   type: 'apiRequest';
   url: string;
   method: 'POST' | 'GET';
+  /** Static headers, as a JSON schema whose properties carry a fixed `value`. */
+  headers?: {
+    type: 'object';
+    properties: Record<string, { type: 'string'; value: string }>;
+  };
   body: {
     type: 'object';
     properties: Record<string, JsonSchemaProperty>;
@@ -190,7 +195,8 @@ export const vapi = {
 
 let warnedMissingSecret = false;
 
-function webhookSecret(): string | undefined {
+/** The shared secret Vapi sends (and our tools send) in `x-vapi-secret`, if configured. */
+export function vapiSecret(): string | undefined {
   let secret: string | undefined;
   try {
     secret = getEnv().VAPI_SECRET;
@@ -219,7 +225,7 @@ function timingSafeEqual(a: string, b: string): boolean {
  * warning so that existing deployments keep working; set it to enforce.
  */
 export function verifyWebhookRequest(headers: Headers): void {
-  const expected = webhookSecret();
+  const expected = vapiSecret();
   if (!expected) {
     if (!warnedMissingSecret) {
       logger.warn('VAPI_SECRET is not set: Vapi webhook requests are NOT authenticated');

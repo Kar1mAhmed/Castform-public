@@ -19,6 +19,8 @@ interface CloudflareEnv {
     VAPI_PRIVATE_KEY: string;
     VAPI_PUBLIC_KEY: string;
     VAPI_SECRET: string;
+    RESEND_API_KEY?: string;
+    EMAIL_FROM?: string;
     STRIPE_WEBHOOK_SECRET: string;
     STRIPE_SECRET_KEY: string;
     STRIPE_PUBLIC_KEY: string;
@@ -51,6 +53,8 @@ declare namespace Cloudflare {
         VAPI_PRIVATE_KEY: string;
         VAPI_PUBLIC_KEY: string;
         VAPI_SECRET: string;
+        RESEND_API_KEY?: string;
+        EMAIL_FROM?: string;
         STRIPE_WEBHOOK_SECRET: string;
         STRIPE_SECRET_KEY: string;
         STRIPE_PUBLIC_KEY: string;

@@ -3,7 +3,7 @@ import * as teamRepo from '../db/repositories/team.repository';
 import * as invitationRepo from '../db/repositories/invitation.repository';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { logger } from '../logger';
-import { getUserByEmail } from '@/lib/user';
+import { getUserByEmail } from '@/server/services/user.service';
 import type { AccessibleAccount, PendingInvitation, TeamInvitation } from '@/lib/types';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;

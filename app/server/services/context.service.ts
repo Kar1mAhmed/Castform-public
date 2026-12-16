@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import type { Session } from 'next-auth';
-import { auth } from '@/lib/auth';
-import { getUserById } from '@/lib/user';
+import { auth } from '@/server/auth';
+import { getUserById } from '@/server/services/user.service';
 import { BadRequestError, ForbiddenError, UnauthorizedError } from '../http/errors';
 import { logger } from '../logger';
 import { hasAccountAccess } from './team.service';

@@ -1,9 +1,9 @@
 import 'server-only';
-import { getCalendarConnection } from '@/lib/calendar/calendar';
+import { getCalendarConnection } from '@/server/services/calendar.service';
 import { BadRequestError, NotFoundError } from '@/server/http';
 import { getEnv } from '@/server/env';
 import { logger } from '@/server/logger';
-import { vapi, VapiError, type VapiAssistantPayload } from '@/server/integrations/vapi';
+import { vapi, vapiSecret, VapiError, type VapiAssistantPayload } from '@/server/integrations/vapi';
 import * as agentRepo from '@/server/db/repositories/agent.repository';
 import type { AgentRow, AgentUpdate } from '@/server/db/repositories/agent.repository';
 import type { CreateAgentInput, UpdateAgentInput } from '@/server/validation/agent.schema';
@@ -70,7 +70,7 @@ export async function createAgent(accountId: string, input: CreateAgentInput) {
       accountId,
       'You must connect a calendar before creating an agent with the booking tool.',
     );
-    const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl()));
+    const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl(), vapiSecret()));
     vapiToolId = tool.id;
   }
 
@@ -135,7 +135,7 @@ export async function updateAgent(accountId: string, input: UpdateAgentInput): P
     });
     vapiToolId = null;
   } else if (wantsBookingTool && !vapiToolId) {
-    const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl()));
+    const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl(), vapiSecret()));
     vapiToolId = tool.id;
   }
   const toolIds = vapiToolId ? [vapiToolId] : [];

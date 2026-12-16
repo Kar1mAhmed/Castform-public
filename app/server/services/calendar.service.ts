@@ -1,9 +1,8 @@
 import type { CalendarConnection } from '@/lib/types';
 import { decryptSecret, encryptSecret } from '../crypto';
-import { getEnv } from '../env';
 import * as connectionRepo from '../db/repositories/calendar-connection.repository';
 import * as google from '../integrations/google-calendar';
-import { BadRequestError, UnauthorizedError, UpstreamError } from '../http/errors';
+import { BadRequestError, UpstreamError } from '../http/errors';
 import { logger } from '../logger';
 
 /** Length of meetings booked by the voice agent. */
@@ -181,23 +180,6 @@ export async function createCalendarEvent(userId: string, input: BookingInput): 
   });
   logger.info('Calendar event created', { userId });
   return result.event;
-}
-
-/** Header Vapi sends with the server secret on tool and webhook requests. */
-export const VAPI_SECRET_HEADER = 'x-vapi-secret';
-
-/**
- * Authenticates a booking request from Vapi by comparing the
- * `x-vapi-secret` header with `VAPI_SECRET` in constant time. When the
- * secret is not configured the request is allowed and a warning is logged.
- */
-export function verifyVapiSecret(provided: string | null): void {
-  const expected = getEnv().VAPI_SECRET;
-  if (!expected) {
-    logger.warn('VAPI_SECRET is not set; /api/book-meeting accepts unauthenticated requests');
-    return;
-  }
-  if (!safeEqual(provided, expected)) throw new UnauthorizedError('Invalid Vapi secret');
 }
 
 /** Books a meeting requested by the voice agent's `bookMeeting` tool. */
