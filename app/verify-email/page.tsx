@@ -1,116 +1,90 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
+
+import { AuthShell } from '@/components/auth/AuthShell';
+import { Button } from '@/components/ui/button';
+
+type Status = { state: 'verifying' } | { state: 'verified' } | { state: 'failed'; message: string };
 
 function VerifyEmailContent() {
-  const searchParams = useSearchParams();
-  const token = searchParams.get('token');
-
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [error, setError] = useState('');
+  const token = useSearchParams().get('token');
+  const [status, setStatus] = useState<Status>({ state: 'verifying' });
 
   useEffect(() => {
-    const verifyEmail = async () => {
-      if (!token) {
-        setError('Invalid or missing verification token');
-        setIsLoading(false);
-        return;
-      }
+    if (!token) {
+      setStatus({ state: 'failed', message: 'This link is missing its verification code. Open the link from your email again.' });
+      return;
+    }
 
+    let cancelled = false;
+    (async () => {
       try {
         const response = await fetch(`/api/auth/verify-email?token=${encodeURIComponent(token)}`);
-        const data = await response.json() as { message?: string; error?: string };
-
-        if (response.ok) {
-          setIsSuccess(true);
-        } else {
-          setError(data.error || 'Failed to verify email');
+        const data = (await response.json()) as { message?: string; error?: string };
+        if (cancelled) return;
+        setStatus(
+          response.ok
+            ? { state: 'verified' }
+            : { state: 'failed', message: data.error || 'This verification link is invalid or has expired.' },
+        );
+      } catch {
+        if (!cancelled) {
+          setStatus({ state: 'failed', message: 'Couldn’t reach the server. Check your connection and reload the page.' });
         }
-      } catch (error) {
-        setError('An unexpected error occurred');
-      } finally {
-        setIsLoading(false);
       }
+    })();
+    return () => {
+      cancelled = true;
     };
-
-    verifyEmail();
   }, [token]);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 p-4">
-        <Card className="w-full max-w-md p-6 text-center">
-          <Loader2 className="h-12 w-12 text-blue-500 mx-auto mb-4 animate-spin" />
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-50 mb-2">
-            Verifying Your Email
-          </h1>
-          <p className="text-slate-600 dark:text-slate-400">
-            Please wait while we verify your email address...
-          </p>
-        </Card>
-      </div>
-    );
+  if (status.state === 'verifying') {
+    return <VerifyingState />;
   }
 
-  if (isSuccess) {
+  if (status.state === 'verified') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 p-4">
-        <Card className="w-full max-w-md p-6 text-center">
-          <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-50 mb-2">
-            Email Verified Successfully!
-          </h1>
-          <p className="text-slate-600 dark:text-slate-400 mb-6">
-            Your email has been verified. You can now sign in to your account.
-          </p>
-          <Link href="/">
-            <Button className="w-full">Continue to Sign In</Button>
-          </Link>
-        </Card>
-      </div>
+      <AuthShell
+        icon={CheckCircle2}
+        tone="success"
+        title="Email verified"
+        description="Your email address is confirmed. Sign in to continue setting up Castform."
+      >
+        <Button asChild className="w-full">
+          <Link href="/">Continue to sign in</Link>
+        </Button>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 p-4">
-      <Card className="w-full max-w-md p-6 text-center">
-        <XCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-        <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-50 mb-2">
-          Verification Failed
-        </h1>
-        <p className="text-slate-600 dark:text-slate-400 mb-6">
-          {error || 'This verification link is invalid or has expired.'}
-        </p>
-        <Link href="/">
-          <Button variant="outline" className="w-full">Return to Home</Button>
-        </Link>
-      </Card>
-    </div>
+    <AuthShell icon={XCircle} tone="destructive" title="Couldn’t verify your email" description={status.message}>
+      <Button asChild variant="outline" className="w-full">
+        <Link href="/">Back to Castform</Link>
+      </Button>
+    </AuthShell>
   );
 }
 
-function LoadingFallback() {
+function VerifyingState() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 p-4">
-      <Card className="w-full max-w-md p-6 text-center">
-        <Loader2 className="h-12 w-12 text-blue-500 mx-auto mb-4 animate-spin" />
-        <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-50 mb-2">
-          Loading...
-        </h1>
-      </Card>
-    </div>
+    <AuthShell
+      icon={Loader2}
+      spinIcon
+      tone="primary"
+      title="Verifying your email"
+      description="This only takes a moment."
+    />
   );
 }
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense fallback={<LoadingFallback />}>
+    <Suspense fallback={<VerifyingState />}>
       <VerifyEmailContent />
     </Suspense>
   );
