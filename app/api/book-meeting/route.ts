@@ -8,8 +8,10 @@ export const runtime = 'edge';
 /**
  * Called by the Vapi `bookMeeting` tool configured on booking agents
  * (see app/api/agents/route.ts) with the account's user id in the query.
+ * Requests must carry the `x-vapi-secret` header when VAPI_SECRET is set.
  */
 export const POST = handle(async (req) => {
+  calendarService.verifyVapiSecret(req.headers.get(calendarService.VAPI_SECRET_HEADER));
   const { userId } = parseQuery(req, bookMeetingQuerySchema);
   const input = await parseJson(req, bookMeetingSchema);
 
