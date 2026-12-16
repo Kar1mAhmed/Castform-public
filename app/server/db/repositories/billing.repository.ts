@@ -137,12 +137,35 @@ export function listRecentCalls(userId: string, limit = 10) {
   );
 }
 
-/** Marks every unbilled call of the user as billed. */
-export function markAllUnbilledCallsBilled(userId: string) {
-  return execute(
-    `UPDATE calls SET billing_status = 'billed' WHERE user_id = ? AND billing_status = 'unbilled'`,
+/**
+ * Atomically marks the user's unbilled calls that already have a cost as
+ * billed and returns exactly those rows. Because the UPDATE and RETURNING
+ * happen in one statement, two concurrent billing runs can never claim
+ * (and charge) the same call. Calls still waiting for their cost are left
+ * unbilled so they are charged once the cost is known.
+ */
+export function claimUnbilledCalls(userId: string) {
+  return queryAll<{ id: string; cost: number | null }>(
+    `UPDATE calls SET billing_status = 'billed'
+     WHERE user_id = ? AND billing_status = 'unbilled' AND cost IS NOT NULL
+     RETURNING id, cost`,
     userId,
   );
+}
+
+/** D1 caps bound parameters per statement; stay well below it. */
+const MAX_IDS_PER_STATEMENT = 90;
+
+/** Puts previously claimed calls back to unbilled (e.g. when invoicing failed). */
+export async function releaseClaimedCalls(callIds: string[]) {
+  for (let i = 0; i < callIds.length; i += MAX_IDS_PER_STATEMENT) {
+    const chunk = callIds.slice(i, i + MAX_IDS_PER_STATEMENT);
+    await execute(
+      `UPDATE calls SET billing_status = 'unbilled'
+       WHERE billing_status = 'billed' AND id IN (${chunk.map(() => '?').join(', ')})`,
+      ...chunk,
+    );
+  }
 }
 
 /** Active subscribers with a Stripe customer and a positive unbilled balance. */

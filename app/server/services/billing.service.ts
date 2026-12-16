@@ -130,30 +130,42 @@ export async function checkUserCallEligibility(userId: string): Promise<UserCall
 }
 
 /**
- * Invoices the user's unbilled usage and marks those calls as billed.
- * Returns the Stripe invoice id, or null when there was nothing to bill.
+ * Invoices the user's unbilled usage.
+ *
+ * The calls are claimed (marked billed) atomically *before* Stripe is
+ * called, and the invoice amount is the sum of exactly the claimed calls.
+ * This prevents concurrent runs from charging the same calls twice and
+ * stops calls that arrive mid-run from being marked billed without being
+ * charged. If invoicing fails, the claimed calls are released again.
  */
 async function chargeUnbilledUsage(params: {
   userId: string;
   customerId: string;
-  amountCents: number;
   invoiceType: 'usage' | 'monthly_usage';
-}): Promise<string | null> {
-  const { userId, customerId, amountCents, invoiceType } = params;
+}): Promise<{ invoiceId: string | null; amountCents: number } | null> {
+  const { userId, customerId, invoiceType } = params;
+
+  const claimed = await billingRepo.claimUnbilledCalls(userId);
+  const amountCents = Math.round(claimed.reduce((sum, call) => sum + (call.cost ?? 0), 0));
   if (amountCents <= 0) return null;
 
   const isMonthly = invoiceType === 'monthly_usage';
-  const invoice = await createUsageInvoice({
-    customerId,
-    amountCents,
-    description: isMonthly
-      ? `Monthly usage charges for voice calls: $${formatDollars(amountCents)}`
-      : `Usage charges for calls totaling $${formatDollars(amountCents)}`,
-    lineDescription: isMonthly ? 'Voice call usage charges' : 'Usage charges for voice calls',
-    metadata: { user_id: userId, billing_type: invoiceType, amount_cents: amountCents.toString() },
-  });
+  let invoice: Stripe.Invoice;
+  try {
+    invoice = await createUsageInvoice({
+      customerId,
+      amountCents,
+      description: isMonthly
+        ? `Monthly usage charges for voice calls: ${formatDollars(amountCents)}`
+        : `Usage charges for calls totaling ${formatDollars(amountCents)}`,
+      lineDescription: isMonthly ? 'Voice call usage charges' : 'Usage charges for voice calls',
+      metadata: { user_id: userId, billing_type: invoiceType, amount_cents: amountCents.toString() },
+    });
+  } catch (error) {
+    await billingRepo.releaseClaimedCalls(claimed.map((call) => call.id));
+    throw error;
+  }
 
-  await billingRepo.markAllUnbilledCallsBilled(userId);
   await billingRepo.upsertInvoice({
     id: invoice.id!,
     userId,
@@ -162,7 +174,7 @@ async function chargeUnbilledUsage(params: {
     status: 'open',
     hostedInvoiceUrl: invoice.hosted_invoice_url ?? null,
   });
-  return invoice.id ?? null;
+  return { invoiceId: invoice.id ?? null, amountCents };
 }
 
 /**
@@ -184,13 +196,12 @@ export async function checkAndChargeUsage(userId: string): Promise<void> {
     const unbilled = await billingRepo.getUnbilledUsageTotal(userId);
     if (unbilled < USAGE_THRESHOLD_CENTS) return;
 
-    const invoiceId = await chargeUnbilledUsage({
+    const charged = await chargeUnbilledUsage({
       userId,
       customerId: user.stripe_customer_id,
-      amountCents: unbilled,
       invoiceType: 'usage',
     });
-    logger.info('Usage invoice created', { userId, invoiceId });
+    if (charged) logger.info('Usage invoice created', { userId, ...charged });
   } catch (error) {
     logger.error(`Error processing usage billing for user ${userId}`, error);
     throw error;
@@ -205,13 +216,17 @@ export async function processMonthlyBilling(): Promise<MonthlyBillingResult[]> {
   const results: MonthlyBillingResult[] = [];
   for (const user of users) {
     try {
-      const invoiceId = await chargeUnbilledUsage({
+      const charged = await chargeUnbilledUsage({
         userId: user.id,
         customerId: user.stripe_customer_id,
-        amountCents: user.total_unbilled,
         invoiceType: 'monthly_usage',
       });
-      results.push({ userId: user.id, amount: user.total_unbilled, invoiceId: invoiceId ?? undefined, status: 'success' });
+      results.push({
+        userId: user.id,
+        amount: charged?.amountCents ?? 0,
+        invoiceId: charged?.invoiceId ?? undefined,
+        status: 'success',
+      });
     } catch (error) {
       logger.error(`Monthly billing failed for user ${user.id}`, error);
       results.push({

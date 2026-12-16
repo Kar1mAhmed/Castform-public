@@ -119,7 +119,10 @@ export async function listActiveSubscriptions(customerId: string, limit = 10): P
   return subscriptions.data.filter((sub) => sub.status === 'active' || sub.status === 'trialing');
 }
 
-/** Creates, fills and finalizes a one-line usage invoice. */
+/**
+ * Creates, fills and finalizes a one-line usage invoice. If adding the line
+ * or finalizing fails, the draft invoice is deleted so it can't be charged.
+ */
 export async function createUsageInvoice(params: {
   customerId: string;
   amountCents: number;
@@ -134,17 +137,20 @@ export async function createUsageInvoice(params: {
     auto_advance: true,
     metadata: params.metadata,
   });
-  await stripe.invoiceItems.create({
-    customer: params.customerId,
-    invoice: invoice.id,
-    amount: params.amountCents,
-    currency: 'usd',
-    description: params.lineDescription,
-  });
-  if (invoice.id) {
-    return stripe.invoices.finalizeInvoice(invoice.id);
+  if (!invoice.id) throw new Error('Stripe returned an invoice without an id');
+  try {
+    await stripe.invoiceItems.create({
+      customer: params.customerId,
+      invoice: invoice.id,
+      amount: params.amountCents,
+      currency: 'usd',
+      description: params.lineDescription,
+    });
+    return await stripe.invoices.finalizeInvoice(invoice.id);
+  } catch (error) {
+    await stripe.invoices.del(invoice.id).catch(() => undefined);
+    throw error;
   }
-  return invoice;
 }
 
 /** Message of a thrown Stripe (or other) error, safe to return to clients. */
