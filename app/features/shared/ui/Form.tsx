@@ -1,11 +1,9 @@
 import * as React from 'react';
+import { controlStyles } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
-const controlClass =
-  'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 ' +
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ' +
-  'aria-[invalid=true]:border-red-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100';
+const controlClass = cn(controlStyles, 'py-2');
 
 export interface FieldProps {
   /** Id of the control; links the label, hint and error. */
@@ -22,21 +20,21 @@ export interface FieldProps {
 export function Field({ id, label, hint, error, required, className, children }: FieldProps) {
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={id} className="text-gray-700 dark:text-gray-300">
+      <Label htmlFor={id}>
         {label}
         {required && (
-          <span className="ml-0.5 text-red-500" aria-hidden="true">
+          <span className="ml-0.5 text-destructive" aria-hidden="true">
             *
           </span>
         )}
       </Label>
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs text-red-500">
+        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-destructive">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-xs text-gray-500 dark:text-gray-400">
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
           {hint}
         </p>
       ) : null}
@@ -56,7 +54,7 @@ export const NativeSelect = React.forwardRef<
   HTMLSelectElement,
   React.SelectHTMLAttributes<HTMLSelectElement>
 >(({ className, ...props }, ref) => (
-  <select ref={ref} className={cn(controlClass, className)} {...props} />
+  <select ref={ref} className={cn(controlClass, 'h-10', className)} {...props} />
 ));
 NativeSelect.displayName = 'NativeSelect';
 
@@ -90,11 +88,11 @@ export function FormSection({
   return (
     <fieldset
       className={cn(
-        'rounded-lg border border-gray-200 bg-gray-50 p-5 dark:border-gray-700 dark:bg-gray-900/40',
+        'rounded-lg border bg-muted/40 p-5',
         className,
       )}
     >
-      <legend className="px-1 text-sm font-semibold text-primary dark:text-primary-light">
+      <legend className="px-1 text-sm font-semibold text-primary">
         {title}
       </legend>
       <div className="space-y-4">{children}</div>
