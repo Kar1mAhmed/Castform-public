@@ -28,6 +28,12 @@ export interface PlatformStatsRow {
   total_revenue: number;
 }
 
+/**
+ * One row per user. Counters use correlated subqueries: joining agents,
+ * calls, contacts, phone numbers and subscriptions in one query multiplies
+ * rows, which inflated SUM(cost) and duplicated users with several
+ * subscriptions.
+ */
 export function listUsersWithStats() {
   return queryAll<AdminUserRow>(`
     SELECT
@@ -38,21 +44,15 @@ export function listUsersWithStats() {
       u.subscription_status,
       u.can_make_calls,
       u.stripe_customer_id,
-      s.current_period_end AS subscription_end,
-      COUNT(DISTINCT a.id) AS agent_count,
-      COUNT(DISTINCT c.id) AS call_count,
-      COUNT(DISTINCT ct.id) AS contact_count,
-      COUNT(DISTINCT pn.id) AS phone_number_count,
-      COALESCE(SUM(c.cost), 0) AS total_call_cost
+      (SELECT s.current_period_end FROM subscriptions s
+        WHERE s.user_id = u.id ORDER BY s.updated_at DESC LIMIT 1) AS subscription_end,
+      (SELECT COUNT(*) FROM agents a WHERE a.user_id = u.id) AS agent_count,
+      (SELECT COUNT(*) FROM calls c WHERE c.user_id = u.id) AS call_count,
+      (SELECT COUNT(*) FROM contacts ct
+        JOIN contactlists cl ON cl.id = ct.list_id WHERE cl.user_id = u.id) AS contact_count,
+      (SELECT COUNT(*) FROM phone_numbers pn WHERE pn.user_id = u.id) AS phone_number_count,
+      (SELECT COALESCE(SUM(c.cost), 0) FROM calls c WHERE c.user_id = u.id) AS total_call_cost
     FROM users u
-    LEFT JOIN agents a ON u.id = a.user_id
-    LEFT JOIN calls c ON u.id = c.user_id
-    LEFT JOIN contactlists cl ON u.id = cl.user_id
-    LEFT JOIN contacts ct ON cl.id = ct.list_id
-    LEFT JOIN phone_numbers pn ON u.id = pn.user_id
-    LEFT JOIN subscriptions s ON u.id = s.user_id
-    GROUP BY u.id, u.name, u.email, u.created_at, u.subscription_status,
-             u.can_make_calls, u.stripe_customer_id, s.current_period_end
     ORDER BY u.created_at DESC
   `);
 }
