@@ -82,7 +82,9 @@ export async function inviteMember(
   caller: { userId: string; email?: string | null; accountId: string },
   memberEmail: string,
 ) {
-  if (memberEmail === caller.email) throw new BadRequestError('Cannot invite yourself');
+  if (caller.email && memberEmail.trim().toLowerCase() === caller.email.trim().toLowerCase()) {
+    throw new BadRequestError('Cannot invite yourself');
+  }
   if (caller.accountId !== caller.userId) throw new ForbiddenError('Only team owners can send invitations');
   return sendTeamInvitation(caller.userId, memberEmail);
 }
