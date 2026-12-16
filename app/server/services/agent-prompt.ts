@@ -58,12 +58,23 @@ export function buildSystemPrompt(fields: AgentPromptFields & { tool?: string | 
 }
 
 /** The Vapi `apiRequest` tool that lets the agent book a meeting on the account's calendar. */
-export function buildBookMeetingTool(accountId: string, apiBaseUrl: string): VapiApiRequestToolPayload {
+export function buildBookMeetingTool(
+  accountId: string,
+  apiBaseUrl: string,
+  secret?: string,
+): VapiApiRequestToolPayload {
   return {
     name: 'bookMeeting',
     type: 'apiRequest',
     url: `${apiBaseUrl}/api/book-meeting?userId=${encodeURIComponent(accountId)}`,
     method: 'POST',
+    // /api/book-meeting rejects requests without this header once VAPI_SECRET is set.
+    ...(secret && {
+      headers: {
+        type: 'object' as const,
+        properties: { 'x-vapi-secret': { type: 'string' as const, value: secret } },
+      },
+    }),
     body: {
       type: 'object',
       properties: {
