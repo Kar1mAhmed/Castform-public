@@ -1,13 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui';
 import { Check, Star, Zap, Crown, Building } from 'lucide-react';
 import { toast } from 'sonner';
 import type { PlanWithPrice } from '@/features/billing/api';
-import { Spinner } from '@/features/shared/ui';
+import { cn } from '@/lib/utils';
 
 interface PlanSelectorProps {
   plans: PlanWithPrice[];
@@ -57,22 +63,18 @@ export default function PlanSelector({
         return (
           <Card
             key={key}
-            className={`relative flex flex-col h-full bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 ${
-              isCurrentPlan ? 'ring-2 ring-primary' : ''
-            }`}
+            className={cn('relative flex h-full flex-col', isCurrentPlan && 'ring-2 ring-primary')}
           >
-            {isCurrentPlan && (
-              <Badge className="absolute -top-2 left-4 bg-primary text-white">Current Plan</Badge>
-            )}
+            {isCurrentPlan && <Badge className="absolute -top-2 left-4">Current Plan</Badge>}
 
             <CardHeader className="text-center pb-4">
               <div className="flex justify-center mb-2">
                 <Icon className="h-8 w-8 text-primary" aria-hidden="true" />
               </div>
               <CardTitle className="text-xl font-bold">{plan.name}</CardTitle>
-              <CardDescription className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              <CardDescription className="text-2xl font-bold text-foreground">
                 ${plan.price}
-                <span className="text-sm font-normal text-gray-500">/month</span>
+                <span className="text-sm font-normal text-muted-foreground">/month</span>
               </CardDescription>
               {plan.trialDays > 0 && (
                 <Badge variant="secondary" className="mt-2">
@@ -86,16 +88,16 @@ export default function PlanSelector({
                 {plan.features.map((feature, index) => (
                   <div key={index} className="flex items-start space-x-2">
                     <Check
-                      className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0"
+                      className="mt-0.5 h-4 w-4 flex-shrink-0 text-success"
                       aria-hidden="true"
                     />
-                    <span className="text-sm text-gray-600 dark:text-gray-300">{feature}</span>
+                    <span className="text-sm text-muted-foreground">{feature}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                <div className="space-y-1 text-xs text-gray-500 dark:text-gray-400">
+              <div className="border-t pt-4">
+                <div className="space-y-1 text-xs text-muted-foreground">
                   <div>Support: {plan.supportLevel.replace('_', ' & ')}</div>
                   {plan.techSupportHours > 0 && (
                     <div>{plan.techSupportHours} hours/month tech support</div>
@@ -106,20 +108,16 @@ export default function PlanSelector({
 
               <Button
                 onClick={() => handlePlanSelect(key, priceId)}
-                disabled={isCurrentPlan || isLoading || isSelecting}
+                disabled={isCurrentPlan || isLoading}
+                loading={isSelecting}
                 className="w-full mt-auto"
                 variant={isCurrentPlan ? 'secondary' : 'default'}
               >
-                {isSelecting ? (
-                  <>
-                    <Spinner size="sm" label={null} className="mr-2 text-current" />
-                    Processing...
-                  </>
-                ) : isCurrentPlan ? (
-                  'Current Plan'
-                ) : (
-                  `Select ${plan.name}`
-                )}
+                {isSelecting
+                  ? 'Processing...'
+                  : isCurrentPlan
+                    ? 'Current Plan'
+                    : `Select ${plan.name}`}
               </Button>
             </CardContent>
           </Card>

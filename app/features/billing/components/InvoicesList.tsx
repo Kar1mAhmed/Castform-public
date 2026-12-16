@@ -1,7 +1,13 @@
 import { ExternalLink, FileText } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { EmptyState, StatusPill } from '@/features/shared/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+} from '@/components/ui';
 import { formatCents, formatDate } from '@/features/shared/lib/format';
 import type { BillingInvoice } from '../api';
 
@@ -18,22 +24,24 @@ export function InvoicesList({ invoices }: { invoices: BillingInvoice[] }) {
         {invoices.length === 0 ? (
           <EmptyState icon={FileText} size="compact" title="No invoices yet" />
         ) : (
-          <ul className="divide-y divide-gray-200 dark:divide-gray-700">
+          <ul className="divide-y">
             {invoices.map((invoice) => (
               <li key={invoice.id} className="flex items-center justify-between py-3">
                 <div>
                   <div className="font-medium capitalize">{invoice.invoice_type} Invoice</div>
-                  <div className="text-sm text-gray-500">{formatDate(invoice.created_at)}</div>
+                  <div className="text-sm text-muted-foreground">
+                    {formatDate(invoice.created_at)}
+                  </div>
                 </div>
                 <div className="flex items-center gap-3 text-right">
                   <div>
                     <div className="font-medium">{formatCents(invoice.amount)}</div>
-                    <StatusPill tone={invoice.status === 'paid' ? 'success' : 'danger'}>
+                    <Badge variant={invoice.status === 'paid' ? 'success' : 'destructive'}>
                       {invoice.status}
-                    </StatusPill>
+                    </Badge>
                   </div>
                   {invoice.hosted_invoice_url && (
-                    <Button variant="outline" size="sm" asChild>
+                    <Button variant="outline" size="icon-sm" asChild>
                       <a
                         href={invoice.hosted_invoice_url}
                         target="_blank"

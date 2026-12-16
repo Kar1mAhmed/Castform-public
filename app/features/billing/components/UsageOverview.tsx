@@ -6,7 +6,7 @@ import {
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui';
 import { formatCents } from '@/features/shared/lib/format';
 import type { BillingDashboardData } from '../api';
 
@@ -28,16 +28,14 @@ function UsageCard({
   icon: LucideIcon;
 }) {
   return (
-    <Card className="border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+    <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-gray-900 dark:text-gray-100">
-          {title}
-        </CardTitle>
-        <Icon className="h-4 w-4 text-gray-600 dark:text-gray-400" aria-hidden="true" />
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+        <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{value}</div>
-        <p className="text-xs text-gray-600 dark:text-gray-400">{caption}</p>
+        <div className="text-2xl font-bold text-foreground">{value}</div>
+        <p className="text-xs text-muted-foreground">{caption}</p>
       </CardContent>
     </Card>
   );
@@ -84,22 +82,17 @@ export function UsageDetails({ data }: { data: BillingDashboardData }) {
     { label: 'Total Minutes', value: data.unbilledTotalMinutes },
   ];
   return (
-    <Card className="border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+    <Card>
       <CardHeader>
-        <CardTitle className="text-gray-900 dark:text-gray-100">Usage Details</CardTitle>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Detailed breakdown of your current usage
-        </p>
+        <CardTitle>Usage Details</CardTitle>
+        <CardDescription>Detailed breakdown of your current usage</CardDescription>
       </CardHeader>
       <CardContent>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {items.map((item) => (
-            <div
-              key={item.label}
-              className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-600 dark:bg-gray-700/30"
-            >
-              <dt className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.label}</dt>
-              <dd className="text-2xl font-bold text-gray-900 dark:text-gray-100">{item.value}</dd>
+            <div key={item.label} className="rounded-lg bg-muted/60 p-4">
+              <dt className="text-sm font-medium text-muted-foreground">{item.label}</dt>
+              <dd className="text-2xl font-bold text-foreground">{item.value}</dd>
             </div>
           ))}
         </dl>
@@ -121,20 +114,12 @@ export function BillingAlerts({ data }: { data: BillingDashboardData }) {
   if (messages.length === 0) return null;
 
   return (
-    <Card role="alert" className="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-red-600" aria-hidden="true" />
-          <CardTitle className="text-red-800 dark:text-red-200">Action Required</CardTitle>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-2">
+    <Alert variant="destructive" title="Action Required" icon={AlertTriangle}>
+      <div className="space-y-2">
         {messages.map((message) => (
-          <p key={message} className="text-red-700 dark:text-red-300">
-            {message}
-          </p>
+          <p key={message}>{message}</p>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </Alert>
   );
 }

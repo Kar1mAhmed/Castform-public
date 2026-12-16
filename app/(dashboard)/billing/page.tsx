@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import BillingDashboard from '@/components/billing/BillingDashboard';
 import { useActiveContext } from '@/components/providers/ContextProvider';
-import { LoadingBlock, PageHeader } from '@/features/shared/ui';
+import { PageHeader } from '@/components/ui';
+import { LoadingBlock } from '@/features/shared/ui';
 
 const header = (
   <PageHeader
