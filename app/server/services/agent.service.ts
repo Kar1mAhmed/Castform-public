@@ -3,7 +3,7 @@ import { getCalendarConnection } from '@/lib/calendar/calendar';
 import { BadRequestError, NotFoundError } from '@/server/http';
 import { getEnv } from '@/server/env';
 import { logger } from '@/server/logger';
-import { vapi, type VapiAssistantPayload } from '@/server/integrations/vapi';
+import { vapi, VapiError, type VapiAssistantPayload } from '@/server/integrations/vapi';
 import * as agentRepo from '@/server/db/repositories/agent.repository';
 import type { AgentRow, AgentUpdate } from '@/server/db/repositories/agent.repository';
 import type { CreateAgentInput, UpdateAgentInput } from '@/server/validation/agent.schema';
@@ -147,12 +147,28 @@ export async function updateAgent(accountId: string, input: UpdateAgentInput): P
   await agentRepo.update(agentId, accountId, update);
 }
 
-/** Deletes the Vapi assistant, then the agent row. */
+/**
+ * Deletes the Vapi assistant and its booking tool, then the agent row. An
+ * assistant that no longer exists in Vapi does not block the deletion.
+ */
 export async function deleteAgent(accountId: string, agentId: string): Promise<void> {
   const agent = await agentRepo.findForAccount(agentId, accountId);
   if (!agent) throw new NotFoundError('Agent not found');
 
-  await vapi.assistants.delete(agent.id);
+  try {
+    await vapi.assistants.delete(agent.id);
+  } catch (error) {
+    if (!(error instanceof VapiError && error.vapiStatus === 404)) throw error;
+    logger.warn('Vapi assistant already gone; deleting local agent', { agentId });
+  }
+
+  if (agent.vapi_tool_id) {
+    const toolId = agent.vapi_tool_id;
+    await vapi.tools.delete(toolId).catch((error) => {
+      logger.warn('Failed to delete Vapi booking tool', { toolId, error });
+    });
+  }
+
   await agentRepo.deleteForAccount(agentId, accountId);
   logger.info('Agent deleted', { agentId, accountId });
 }
