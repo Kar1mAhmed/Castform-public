@@ -10,7 +10,7 @@ export function useOrganizationLogo() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    let objectUrl: string | null = null;
+    const objectUrl: string | null = null;
     const fetchLogo = async () => {
       try {
         const response = await fetch('/api/organization/logo')
