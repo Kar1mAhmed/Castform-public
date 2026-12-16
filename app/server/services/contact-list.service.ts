@@ -17,7 +17,7 @@ export async function getOwnedList(accountId: string, listId: number | string): 
 }
 
 export async function createContactList(accountId: string, input: ContactListInput): Promise<void> {
-  await contactListRepo.create(accountId, input.name, input.description);
+  await contactListRepo.create(accountId, input.name, input.description ?? '');
 }
 
 export async function updateContactList(accountId: string, listId: number, input: ContactListInput): Promise<void> {

@@ -11,7 +11,7 @@ export function findOwned(listId: number | string, accountId: string): Promise<C
   return queryFirst<ContactList>('SELECT * FROM ContactLists WHERE id = ? AND user_id = ?', listId, accountId);
 }
 
-export async function create(accountId: string, name: string, description: string | undefined): Promise<void> {
+export async function create(accountId: string, name: string, description: string): Promise<void> {
   const now = nowIso();
   await execute(
     'INSERT INTO ContactLists (name, description, user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
@@ -31,9 +31,9 @@ export async function update(
   description: string | undefined,
 ): Promise<number> {
   const { meta } = await execute(
-    'UPDATE ContactLists SET name = ?, description = ? WHERE id = ? AND user_id = ?',
+    'UPDATE ContactLists SET name = ?, description = COALESCE(?, description) WHERE id = ? AND user_id = ?',
     name,
-    description,
+    description ?? null,
     listId,
     accountId,
   );
