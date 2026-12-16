@@ -32,24 +32,106 @@ Calendar. It runs on Cloudflare Pages at the edge.
 
 ## Features
 
-- **Voice agents.** Configure prompt, goal, first message, language, LLM,
-  voice and transcriber; start from prompt templates; personalise each call
-  with `{{name}}`, `{{email}}`, `{{phone_number}}` and `{{info}}`.
-- **Website knowledge.** Summarise a company website with Gemini and add it
-  to the agent's context.
-- **Outbound calls and campaigns.** Call one contact or a batch of up to 100
-  contacts at once; organise contacts in lists and import them from CSV.
-- **Inbound calls.** Connect your Twilio number and choose which agent
-  answers it.
-- **Call history.** Status, duration, cost, transcript and recording for every
-  call, updated by Vapi webhooks.
-- **Meeting booking.** Agents with the `book_meeting` tool create events in
-  the connected Google Calendar during the call.
-- **Teams.** Invite members to your account, switch between personal and team
-  workspaces, and brand your organization with a logo.
-- **Billing.** Stripe subscriptions with four plans, trials, Customer Portal
-  and usage-based invoicing for call costs.
-- **Sign-in.** Google or username and password.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Voice agents</h3>
+      <p>Configure prompt, goal, first message, language, LLM, voice and
+      transcriber; start from prompt templates; personalise each call with
+      <code>{{name}}</code>, <code>{{email}}</code>, <code>{{phone_number}}</code>
+      and <code>{{info}}</code>.</p>
+      <img src="docs/screenshots/agents.png" alt="Agents list" />
+    </td>
+    <td width="50%" valign="top">
+      <h3>Agent builder and website knowledge</h3>
+      <p>One form for identity, behaviour, model, voice and tools. Summarise a
+      company website with Gemini and add it to the agent's context.</p>
+      <img src="docs/screenshots/agent-builder.png" alt="Edit agent dialog" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Contacts and campaigns</h3>
+      <p>Organise contacts in lists, import them from CSV, then call one
+      contact or a batch of up to 100 contacts at once.</p>
+      <img src="docs/screenshots/contacts.png" alt="Contacts list with CSV import and batch call" />
+    </td>
+    <td width="50%" valign="top">
+      <h3>Call history</h3>
+      <p>Status, duration, cost, end reason and recording for every call,
+      kept up to date by Vapi webhooks.</p>
+      <img src="docs/screenshots/calls.png" alt="Call history table" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Transcripts</h3>
+      <p>Read the full transcript of any call next to its duration, cost and
+      outcome.</p>
+      <img src="docs/screenshots/call-transcript.png" alt="Call transcript dialog" />
+    </td>
+    <td width="50%" valign="top">
+      <h3>Billing</h3>
+      <p>Stripe subscriptions with four plans, trials, the Customer Portal and
+      usage-based invoicing for call costs.</p>
+      <img src="docs/screenshots/billing.png" alt="Billing and usage page" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Teams</h3>
+      <p>Invite members to your account, switch between personal and team
+      workspaces, and brand your organization with a logo.</p>
+      <img src="docs/screenshots/teams.png" alt="Teams page with accessible accounts and members" />
+    </td>
+    <td width="50%" valign="top">
+      <h3>Landing page, light and dark</h3>
+      <p>Marketing site with sign-in (Google or username and password). The
+      whole app follows the system light or dark theme.</p>
+      <img src="docs/screenshots/landing.png" alt="Landing page hero" />
+    </td>
+  </tr>
+</table>
+
+Also included:
+
+- **Inbound calls.** Connect your Twilio number and choose which agent answers it.
+- **Meeting booking.** Agents with the `book_meeting` tool create events in the
+  connected Google Calendar during the call.
+
+<details>
+<summary>More screenshots (dark mode, mobile)</summary>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-dark.png" alt="Dashboard in dark mode" width="720" />
+  &nbsp;
+  <img src="docs/screenshots/landing-mobile.png" alt="Landing page on a phone" width="240" />
+</p>
+
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["Create an agent<br/>prompt, voice, model, tools"] --> B["Import contacts<br/>lists + CSV"]
+  B --> C["Launch a campaign<br/>one contact or up to 100"]
+  C --> D["Vapi places the calls<br/>from your Twilio number"]
+  D --> E["Call history<br/>status, cost, transcript, recording"]
+  D --> F["Google Calendar<br/>meetings booked during the call"]
+```
+
+1. **Create an agent** with its prompt, goal, voice, LLM and (optionally) the
+   `book_meeting` tool.
+2. **Import contacts** into a list from CSV (see
+   [`examples/contacts.sample.csv`](examples/contacts.sample.csv)).
+3. **Launch a campaign**: select contacts and an agent; Castform starts the
+   calls through Vapi from your connected number.
+4. **Review results**: Vapi webhooks update each call with its status,
+   duration, cost, transcript and recording. Meetings the agent books land in
+   your Google Calendar.
+
+Inbound calls work the same way: the agent you assign to your number answers.
 
 ## Tech stack
 
