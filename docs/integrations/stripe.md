@@ -1,53 +1,101 @@
-# Stripe Setup for Castform Voice
+# Stripe (billing)
 
-This guide will walk you through the necessary steps to configure your Stripe account to work with the Castform Voice billing system.
+Castform bills accounts with Stripe: a monthly plan subscription plus usage
+charges for call costs. Use **test mode** keys for development.
 
-## 1. Create a Product and Price
+## How billing works in the app
 
-The application's subscription model is based on a single product with a recurring price.
+- **Gate.** `middleware.ts` sends signed-in users whose
+  `Users.subscription_status` is not `active` (or whose `can_make_calls` is
+  false) to `/onboarding/billing-setup`, unless they are an active member of
+  another account's team.
+- **Plans.** Four plans are defined in `app/lib/plans.ts`: Essential ($149,
+  30-day trial), Assisted ($199, 30-day trial), Customized ($597) and
+  Enterprise ($1,490), all monthly. Each maps to a Stripe product and price
+  through `STRIPE_<PLAN>_PRODUCT_ID` / `STRIPE_<PLAN>_PRICE_ID`. The trial
+  is only given to first-time subscribers.
+- **Subscribing.** `/onboarding/billing-setup` calls
+  `POST /api/billing/setup-subscription`, and the billing page calls
+  `POST /api/billing/subscribe`; both return a Stripe Checkout URL.
+- **Managing.** `POST /api/billing/manage` returns a Customer Portal URL.
+- **Usage.** Each finished call stores its Vapi `cost`. After every
+  `end-of-call-report`, `checkAndChargeUsage()` in `app/lib/billing.ts`
+  creates a usage invoice when unbilled usage reaches
+  `USAGE_THRESHOLD_CENTS`. `POST /api/billing/process-monthly` invoices all
+  remaining unbilled usage; nothing schedules it, so it must be triggered
+  externally (for example by a Cron Trigger).
+- **State sync.** `/api/webhooks/stripe` updates users, `subscriptions` and
+  `invoices` from Stripe events.
 
-1.  **Log in** to your [Stripe Dashboard](https://dashboard.stripe.com/).
-2.  Navigate to the **Products** section from the left-hand menu.
-3.  Click **+ Add product**.
-4.  Fill in the product details:
-    - **Name**: `Castform Voice Pro` (or a name of your choice).
-    - **Description**: (Optional) A brief description of the subscription plan.
-5.  Under **Pricing**, configure the price:
-    - Select **Standard pricing**.
-    - Set the price to **$149.00**.
-    - Set the currency to **USD**.
-    - Select **Recurring** for the billing period.
-    - Set the billing period to **Monthly**.
-6.  Click **Save product**.
-7.  After the product is created, you will be taken to its detail page. Under the **Pricing** section, you will find the **API ID** for the price you just created (it will look like `price_...`).
-8.  **Copy this Price ID**. You will need it for your environment variables.
+Other routes: `GET /api/billing/dashboard`, `GET /api/billing/plans`,
+`GET /api/billing/plan-info`, `POST /api/billing/retry` (retry a failed
+payment).
 
-## 2. Set Up Webhooks
+## Setup
 
-Webhooks are used by Stripe to send events to your application, such as successful payments, subscription updates, and cancellations. The webhook handler for this is not yet implemented, but you can configure the endpoint in advance.
+### 1. API keys
 
-1.  In your Stripe Dashboard, navigate to **Developers > Webhooks**.
-2.  Click **+ Add endpoint**.
-3.  For the **Endpoint URL**, enter: `[YOUR_APP_URL]/api/webhooks/stripe`.
-    - Replace `[YOUR_APP_URL]` with the deployed URL of your application (e.g., `https://your-app.pages.dev`).
-4.  Click **+ Select events** to add the events to listen for. For a complete subscription lifecycle, you should listen for:
-    - `checkout.session.completed`
-    - `invoice.payment_succeeded`
-    - `invoice.payment_failed`
-    - `customer.subscription.updated`
-    - `customer.subscription.deleted`
-5.  Click **Add endpoint**.
-6.  After the endpoint is created, you will be taken to its detail page. Under **Signing secret**, click **Click to reveal**.
-7.  **Copy this Webhook Signing Secret**. You will need it for your environment variables.
+Stripe Dashboard → **Developers → API keys**. Copy the secret key
+(`sk_test_...`) into `STRIPE_SECRET_KEY`. The publishable key is not used.
 
-## 3. Configure Environment Variables
+### 2. Products and prices
 
-You need to add the following secrets to your Cloudflare Pages project. You can do this in your `wrangler.toml` file for local development or in the Cloudflare dashboard for your deployed application (`Your Site > Settings > Environment variables`).
+Create four products in **Product catalog**, each with a recurring monthly
+USD price matching `app/lib/plans.ts`, and set:
 
-- `STRIPE_SECRET_KEY`: Your Stripe secret key. Found in **Developers > API keys** (it will look like `sk_live_...` or `sk_test_...`).
-- `STRIPE_PUBLIC_KEY`: Your Stripe publishable key. Found in **Developers > API keys** (it will look like `pk_live_...` or `pk_test_...`).
-- `STRIPE_PRICE_ID`: The Price ID you copied in Step 1.
-- `STRIPE_WEBHOOK_SECRET`: The Webhook Signing Secret you copied in Step 2.
-- `API_BASE_URL`: The base URL of your deployed application (e.g., `https://your-app.pages.dev`).
+```
+STRIPE_ESSENTIAL_PRODUCT_ID=prod_...   STRIPE_ESSENTIAL_PRICE_ID=price_...
+STRIPE_ASSISTED_PRODUCT_ID=prod_...    STRIPE_ASSISTED_PRICE_ID=price_...
+STRIPE_CUSTOMIZED_PRODUCT_ID=prod_...  STRIPE_CUSTOMIZED_PRICE_ID=price_...
+STRIPE_ENTERPRISE_PRODUCT_ID=prod_...  STRIPE_ENTERPRISE_PRICE_ID=price_...
+STRIPE_PRICE_ID=price_...              # used by the payment-retry flow; e.g. the Essential price
+```
 
-Once these steps are completed, your application's billing system will be fully configured to work with Stripe.
+Set all of them: unset values fall back to IDs from the original Stripe
+account, which do not exist in yours. Trials are applied by Castform, so the
+prices themselves need no trial period.
+
+### 3. Webhook
+
+**Production.** Developers → Webhooks → *Add endpoint*:
+
+- URL: `https://<your-domain>/api/webhooks/stripe`
+- Events: `checkout.session.completed`, `invoice.payment_succeeded`,
+  `invoice.payment_failed`, `customer.subscription.updated`,
+  `customer.subscription.deleted`
+
+Copy the endpoint's signing secret (`whsec_...`) into
+`STRIPE_WEBHOOK_SECRET`. The handler verifies every request with it and
+rejects unsigned ones.
+
+**Local.** Install the [Stripe CLI](https://stripe.com/docs/stripe-cli),
+run `stripe login`, then:
+
+```bash
+npm run stripe:listen   # stripe listen --forward-to localhost:3000/api/webhooks/stripe
+```
+
+Put the `whsec_...` it prints into `.dev.vars` as `STRIPE_WEBHOOK_SECRET`
+and restart `npm run dev`.
+
+### 4. Customer Portal
+
+Settings → Billing → **Customer portal**: activate the test-mode portal link
+and allow customers to update payment methods and cancel subscriptions.
+
+## Testing
+
+Use Stripe's [test cards](https://stripe.com/docs/testing), for example
+`4242 4242 4242 4242` with any future date and CVC. Trigger events manually
+with `stripe trigger invoice.payment_failed`.
+
+To skip billing entirely during local development, see
+[getting-started.md → First sign-in](../getting-started.md#first-sign-in).
+
+## Before going live
+
+- Switch to live keys and recreate the products, prices and webhook in live
+  mode.
+- `POST /api/billing/process-monthly` and the `/api/admin/*` billing actions
+  must not be publicly callable; check their authentication before exposing
+  them.

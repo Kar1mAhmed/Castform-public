@@ -1,196 +1,56 @@
-# Email/Password Authentication Setup Guide
+# Username/password auth and email (Resend)
 
-This guide will help you complete the setup of email/password authentication for Castform Voice.
+Castform supports two sign-in methods, both through Auth.js v5
+(`app/lib/auth.ts`, JWT sessions): Google (see [google.md](google.md)) and
+username + password, described here. This page also covers the state of
+transactional email.
 
-## 🚀 Quick Start
+## Username and password
 
-### 1. Run Database Migration
+| Piece | Where |
+| --- | --- |
+| Sign-up form | `AuthModal` in `app/components/auth/`, opened from the landing page |
+| Sign-up API | `POST /api/auth/signup`: `name` (1–100 chars), `username` (3–50 chars), `password` (8+ chars), validated with zod |
+| Sign-in | Auth.js `Credentials` provider: looks the user up by `username` and verifies the password |
+| Hashing | `app/lib/password.ts`: PBKDF2 via Web Crypto, 100,000 iterations, random salt |
+| Schema | `011_add_credentials_auth.sql` (`password_hash`, `auth_provider`, token columns), `014_add_username_auth.sql` (`username`) |
 
-Execute the migration to add authentication fields to your database:
+Accounts created this way have `auth_provider = 'credentials'`. A username
+can only sign in with a password if the account was created with one; Google
+accounts cannot sign in with the credentials provider.
 
-```sql
--- Run this in your database (Cloudflare D1)
--- File: migrations/011_add_credentials_auth.sql
+No extra configuration is needed beyond `AUTH_SECRET` and the URL variables
+in [configuration.md](../configuration.md).
 
-ALTER TABLE Users ADD COLUMN password_hash TEXT;
-ALTER TABLE Users ADD COLUMN email_verified BOOLEAN DEFAULT FALSE;
-ALTER TABLE Users ADD COLUMN email_verification_token TEXT;
-ALTER TABLE Users ADD COLUMN email_verification_expires TIMESTAMP;
-ALTER TABLE Users ADD COLUMN password_reset_token TEXT;
-ALTER TABLE Users ADD COLUMN password_reset_expires TIMESTAMP;
-ALTER TABLE Users ADD COLUMN auth_provider TEXT DEFAULT 'google';
+## Email verification and password reset (not implemented)
 
-CREATE INDEX IF NOT EXISTS users_email_index ON Users(email);
-CREATE INDEX IF NOT EXISTS users_verification_token_index ON Users(email_verification_token);
-CREATE INDEX IF NOT EXISTS users_reset_token_index ON Users(password_reset_token);
-```
+Parts of these flows exist but they are not wired together:
 
-### 2. Test the Implementation
+- `app/lib/email.ts` has `sendVerificationEmail()` and
+  `sendPasswordResetEmail()` templates with links to `/verify-email` and
+  `/reset-password` (built from `NEXTAUTH_URL`).
+- The `/verify-email` and `/reset-password` pages exist and call
+  `/api/auth/verify-email` and `/api/auth/reset-password`, but those routes do
+  not exist, and nothing calls the send functions.
+- Sign-up does not require email verification.
 
-1. **Visit your landing page** - You should see "Sign In" and "Get Started" buttons
-2. **Click "Get Started"** - Opens the signup modal
-3. **Create an account** - Fill out the form and submit
-4. **Check console logs** - You'll see the verification email details logged
-5. **Test login** - Try signing in with your new credentials (note: email verification is required)
+Treat these as unfinished; the pages currently fail.
 
-## 📧 Email Service Integration
+## Sending email with Resend
 
-Currently, emails are logged to the console in development. To send real emails:
+`sendEmail()` in `app/lib/email.ts` does not send anything yet: in development
+it logs the recipient and subject to the terminal, and elsewhere it logs
+"Email sending simulated". A commented-out Resend implementation is in the
+same function.
 
-### Option 1: Resend (Recommended)
+To finish the integration:
 
-1. **Sign up for Resend**: https://resend.com
-2. **Get your API key** from the dashboard
-3. **Add to environment variables**:
-   ```env
-   RESEND_API_KEY=your_api_key_here
-   ```
-4. **Update email.ts** - Uncomment the Resend integration code in `/app/lib/email.ts`
+1. Create an account at [resend.com](https://resend.com) and verify a sending
+   domain.
+2. Create an API key and set `RESEND_API_KEY`.
+3. Implement the Resend client in `app/server/integrations/` (the planned
+   home for it), call `POST https://api.resend.com/emails` with a `from`
+   address on your verified domain, and make `sendEmail()` use it.
 
-### Option 2: SendGrid
-
-1. **Sign up for SendGrid**: https://sendgrid.com
-2. **Get your API key**
-3. **Add to environment variables**:
-   ```env
-   SENDGRID_API_KEY=your_api_key_here
-   ```
-4. **Update email.ts** with SendGrid integration
-
-### Option 3: Custom SMTP
-
-Integrate with any SMTP provider by updating the `sendEmail` function in `/app/lib/email.ts`.
-
-## 🔧 Configuration
-
-### Environment Variables
-
-Add these to your `.env.local` file:
-
-```env
-# Required for password reset/verification links
-NEXTAUTH_URL=http://localhost:3000  # Update for production
-
-# Email service (choose one)
-RESEND_API_KEY=your_resend_key
-# OR
-SENDGRID_API_KEY=your_sendgrid_key
-```
-
-### Production Deployment
-
-1. **Update NEXTAUTH_URL** to your production domain
-2. **Set up email service** with production credentials
-3. **Test email delivery** in production environment
-
-## 🎯 Features Included
-
-### ✅ Authentication Methods
-- **Google OAuth** (existing, unchanged)
-- **Email/Password** (new)
-- **Seamless switching** between methods
-
-### ✅ Security Features
-- **Password hashing** with PBKDF2 (100,000 iterations)
-- **Email verification** required for new accounts
-- **Password reset** with secure tokens
-- **Token expiration** (24h for verification, 1h for reset)
-- **Proper validation** with Zod schemas
-
-### ✅ User Experience
-- **Unified modal** for login/signup/forgot password
-- **Modern design** with dark mode support
-- **Form validation** with helpful error messages
-- **Loading states** and success feedback
-- **Mobile responsive** design
-
-### ✅ Pages Created
-- `/verify-email` - Email verification page
-- `/reset-password` - Password reset page
-- **AuthModal** component for all authentication flows
-
-## 🧪 Testing Checklist
-
-### Basic Functionality
-- [ ] Sign up with email/password
-- [ ] Receive verification email (check console in dev)
-- [ ] Verify email via link
-- [ ] Sign in with verified credentials
-- [ ] Request password reset
-- [ ] Reset password via link
-- [ ] Sign in with new password
-
-### Google OAuth
-- [ ] Google sign-in still works
-- [ ] Existing Google users can still access dashboard
-- [ ] New Google users get default contact list
-
-### Edge Cases
-- [ ] Try signing up with existing email
-- [ ] Try signing in with unverified email
-- [ ] Try using expired verification token
-- [ ] Try using expired reset token
-- [ ] Test form validation errors
-
-## 🔍 Troubleshooting
-
-### Common Issues
-
-**"Email verification required"**
-- Check that `email_verified` is set to `true` in database
-- Ensure verification link was clicked
-
-**"Invalid or expired token"**
-- Tokens expire (24h for verification, 1h for reset)
-- Generate new token if needed
-
-**Email not sending**
-- Check email service configuration
-- Verify API keys in environment variables
-- Check console logs for error messages
-
-**Database errors**
-- Ensure migration was run successfully
-- Check that new columns exist in Users table
-
-### Debug Mode
-
-Enable debug logging by adding to your auth configuration:
-
-```typescript
-// In app/lib/auth.ts
-debug: process.env.NODE_ENV === 'development'
-```
-
-## 📝 Next Steps
-
-1. **Run the migration** to add database fields
-2. **Test the basic flow** with console email logging
-3. **Set up email service** for production
-4. **Customize email templates** in `/app/lib/email.ts`
-5. **Add additional validation** as needed
-6. **Monitor authentication metrics** in production
-
-## 🎨 Customization
-
-### Email Templates
-Edit templates in `/app/lib/email.ts`:
-- Update branding and colors
-- Modify email content
-- Add your logo/images
-
-### UI Components
-Customize the AuthModal in `/app/components/auth/AuthModal.tsx`:
-- Update styling and colors
-- Modify form fields
-- Add additional validation
-
-### Validation Rules
-Update password requirements in:
-- `/app/api/auth/signup/route.ts`
-- `/app/api/auth/reset-password/route.ts`
-- `/app/components/auth/AuthModal.tsx`
-
----
-
-🎉 **Congratulations!** You now have a complete dual authentication system with both Google OAuth and email/password support.
+Team invitations do not send email at present: invited users see the
+invitation in the app (`Team` / `PendingInvitations` tables).
