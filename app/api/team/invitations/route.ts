@@ -1,25 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { getUserInvitations } from '@/lib/team';
+import { handle, ok, requireSession } from '@/server/http';
+import * as teamService from '@/server/services/team.service';
 
 export const runtime = 'edge';
 
-export async function GET(request: NextRequest) {
-  try {
-    const session = await auth();
-    
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const invitations = await getUserInvitations(session.user.id);
-    
-    return NextResponse.json({ invitations });
-  } catch (error) {
-    console.error('Failed to get user invitations:', error);
-    return NextResponse.json(
-      { error: 'Failed to get invitations' },
-      { status: 500 }
-    );
-  }
-}
+export const GET = handle(async () => {
+  const session = await requireSession();
+  return ok({ invitations: await teamService.getUserInvitations(session.user.id) });
+});
