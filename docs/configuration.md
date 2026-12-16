@@ -19,7 +19,7 @@ in `app/server/env.ts`); a few older modules read `process.env`, which
 | ------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ |
 | `CASTFORM_DB` | D1 database `castform-voice` | All relational data. Schema in [`migrations/`](../migrations), see [database.md](database.md).   |
 | `CASTFORM_R2` | R2 bucket `castform-assets`  | Organization logos (`/api/organization/logo`, `/api/organization/logo-url`).                     |
-| `CASTFORM_KV` | KV namespace                 | Bound and accessible via `app/lib/utils/database.ts`, but not used by any feature at the moment. |
+| `CASTFORM_KV` | KV namespace                 | Bound and accessible via `getKv()` in `app/server/env.ts`, but not used by any feature at the moment. |
 
 ## Environment variables
 
@@ -76,7 +76,7 @@ Use test-mode keys for development. See [integrations/stripe.md](integrations/st
 | `STRIPE_ASSISTED_PRODUCT_ID` / `STRIPE_ASSISTED_PRICE_ID`     | Assisted plan.                                                               | Same.                                                                                   |
 | `STRIPE_CUSTOMIZED_PRODUCT_ID` / `STRIPE_CUSTOMIZED_PRICE_ID` | Customized plan.                                                             | Same.                                                                                   |
 | `STRIPE_ENTERPRISE_PRODUCT_ID` / `STRIPE_ENTERPRISE_PRICE_ID` | Enterprise plan.                                                             | Same.                                                                                   |
-| `STRIPE_PRICE_ID`                                             | Price used by the "retry subscription payment" flow in `app/lib/billing.ts`. | A recurring price in your Stripe account.                                               |
+| `STRIPE_PRICE_ID`                                             | Price used by the "retry subscription payment" flow in `app/server/services/billing.service.ts`. | A recurring price in your Stripe account.                                               |
 
 If a plan's product or price ID is not set, `app/lib/plans.ts` falls back to
 hard-coded IDs from the original Stripe account, which will not exist in

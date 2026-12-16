@@ -1,7 +1,7 @@
 # Username/password auth and email (Resend)
 
 Castform supports two sign-in methods, both through Auth.js v5
-(`app/lib/auth.ts`, JWT sessions): Google (see [google.md](google.md)) and
+(`app/server/auth/`, JWT sessions): Google (see [google.md](google.md)) and
 username + password, described here. This page also covers the state of
 transactional email (Resend).
 
@@ -12,7 +12,7 @@ transactional email (Resend).
 | Sign-up form | `AuthModal` in `app/components/auth/`, opened from the landing page                                                        |
 | Sign-up API  | `POST /api/auth/signup`: `name` (1–100 chars), `username` (3–50 chars), `password` (8+ chars), validated with zod          |
 | Sign-in      | Auth.js `Credentials` provider: looks the user up by `username` and verifies the password                                  |
-| Hashing      | `app/server/auth/password.ts` (formerly `app/lib/password.ts`): PBKDF2 via Web Crypto, 100,000 iterations, random salt     |
+| Hashing      | `app/server/auth/password.ts`: PBKDF2 via Web Crypto, 100,000 iterations, random salt     |
 | Schema       | `011_add_credentials_auth.sql` (`password_hash`, `auth_provider`, token columns), `014_add_username_auth.sql` (`username`) |
 
 Accounts created this way have `auth_provider = 'credentials'`. A username

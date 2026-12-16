@@ -71,8 +71,7 @@ flowchart LR
 API routes stay thin (auth, validation, response), services hold the business
 rules, repositories hold the SQL, and integrations wrap external APIs. Every
 resource belongs to an account; the `x-active-context` header selects the
-personal or a team account. The backend is being migrated to this layout, so
-some routes still contain their logic directly. Full details in
+personal or a team account. All API routes follow this layout. Full details in
 [docs/architecture.md](docs/architecture.md).
 
 ## Project structure
@@ -83,10 +82,12 @@ some routes still contain their logic directly. Full details in
 │   ├── (dashboard)/      # Authenticated pages: agents, calls, contacts, billing, teams, ...
 │   ├── api/              # Edge API routes (thin HTTP layer) and webhooks
 │   ├── server/           # Backend layers: services, db/repositories, integrations, http, env
+│   ├── features/         # Dashboard features: typed API module, hooks and components per feature
 │   ├── components/
-│   │   ├── ui/           # Design-system primitives
-│   │   └── <feature>/    # Feature components (agents, contacts, billing, ...)
-│   ├── lib/              # Legacy helpers being moved into app/server
+│   │   ├── ui/           # Design-system primitives (Button, Dialog, Table, ...)
+│   │   └── landing/, auth/, ...  # Marketing and auth components
+│   ├── hooks/            # Shared React hooks (useResource, useAsyncAction, ...)
+│   ├── lib/              # Client helpers: API client, shared types, plan catalogue
 │   ├── actions/          # Server actions (Google Calendar connect)
 │   ├── onboarding/       # Billing setup after sign-up
 │   └── admin/            # Internal admin page

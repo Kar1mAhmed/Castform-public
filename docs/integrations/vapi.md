@@ -9,7 +9,7 @@ Vapi through its REST API (`https://api.vapi.ai`).
 | Castform feature                           | Vapi API                                                                                                         | Route                      |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | Create / update / delete an agent          | `POST/PATCH/DELETE /assistant` (the Castform agent ID is the Vapi assistant ID)                                  | `/api/agents`              |
-| Booking tool on an agent                   | `POST/DELETE /tool`, a function tool that calls `<API_BASE_URL>/api/book-meeting?userId=<account>`               | `/api/agents`              |
+| Booking tool on an agent                   | `POST/DELETE /tool`, an `apiRequest` tool that calls `<API_BASE_URL>/api/book-meeting?userId=<account>`               | `/api/agents`              |
 | Outbound call to one contact               | `POST /call/phone`                                                                                               | `POST /api/calls`          |
 | Campaign: call up to 100 selected contacts | `POST /call/phone` per contact, with the contact's `name`, `email`, `phone_number` and `info` as variable values | `POST /api/calls/batch`    |
 | Refresh a call's details                   | `GET /call/:id`                                                                                                  | `GET /api/calls/[id]`      |
@@ -41,7 +41,7 @@ are bring-your-own Twilio numbers; Castform does not buy numbers.
   (`completed` or `customer-busy`) and `end_reason`.
 - `end-of-call-report`: additionally stores `cost`, `transcript`,
   `recording_url` and `duration`, then runs usage billing
-  (`checkAndChargeUsage` in `app/lib/billing.ts`).
+  (`checkAndChargeUsage` in `app/server/services/billing.service.ts`).
 
 The handler looks the call up by Vapi call ID and returns 404 for calls that
 Castform did not create (for example inbound calls), so those are not
@@ -49,8 +49,11 @@ recorded yet.
 
 ## Booking tool
 
-When an agent has the `book_meeting` tool, Castform creates a Vapi function
-tool pointing at `/api/book-meeting`. During a call the assistant sends
+When an agent has the `book_meeting` tool, Castform creates a Vapi `apiRequest`
+tool pointing at `/api/book-meeting`. When `VAPI_SECRET` is set, the tool
+sends it as a static `x-vapi-secret` header and `/api/book-meeting` rejects
+requests without it (agents created before you set the secret pick it up the
+next time they are saved). During a call the assistant sends
 `dateTime` (ISO 8601), `attendeeEmail` and `description`; Castform books a
 30-minute event in the account's connected Google Calendar
 (see [google.md](google.md)). An agent cannot enable the tool until a

@@ -6,12 +6,6 @@ on the **edge runtime** (Cloudflare Workers), and talk to Cloudflare D1, R2
 and KV through bindings, and to Vapi, Stripe, Google, Gemini and Resend over
 HTTPS.
 
-> **Refactor in progress.** The backend is moving from logic-in-route-handlers
-> (`app/api/**/route.ts` + `app/lib/*`) to the layered structure below, and
-> the frontend to a shared design system with typed API modules. Both styles
-> exist side by side until the migration is complete. New code should follow
-> the target layout.
-
 ## Overview
 
 ```mermaid
@@ -84,8 +78,8 @@ server refactor) and summarised in [CONTRIBUTING.md](../CONTRIBUTING.md#where-co
   phone-number, calendar, billing, teams, organization, profile,
   prompt-templates).
 - `app/components/ui`: design-system primitives (Radix + Tailwind +
-  `class-variance-authority`). Feature components live next to them in
-  `app/components/<feature>`.
+  `class-variance-authority`). Dashboard features live in
+  `app/features/<feature>/` (`api.ts`, `hooks/`, `components/`).
 - Data fetching goes through typed API modules and hooks per feature, which
   wrap `apiClient()` from `app/lib/api-client.ts` so that every request
   carries the active account context.
@@ -98,8 +92,7 @@ A typical authenticated API call, for example creating an agent:
    `x-active-context` when the user is working in a team account.
 2. `middleware.ts` does **not** run for `/api/*` (see its `matcher`); API
    routes authenticate themselves.
-3. The route calls `requireContext(req)` (legacy: `resolveActiveContext()` /
-   `getEffectiveUserId()` in `app/lib/context.ts`), which loads the Auth.js
+3. The route calls `requireContext(req)`, which loads the Auth.js
    session and resolves the account to act on.
 4. The route validates the body with zod and calls the service.
 5. The service creates the assistant (and, for agents with the
@@ -122,14 +115,13 @@ A typical authenticated API call, for example creating an agent:
 
 ## Authentication and team context
 
-**Authentication** uses Auth.js v5 (`app/lib/auth.ts`) with JWT sessions and
+**Authentication** uses Auth.js v5 (`app/server/auth/`) with JWT sessions and
 two providers:
 
 - **Google** OAuth. On first sign-in the user row is created from the Google
   profile.
 - **Credentials**: username and password. Passwords are hashed with PBKDF2
-  (100,000 iterations, Web Crypto) in `app/server/auth/password.ts` (formerly
-  `app/lib/password.ts`). Sign-up is
+  (100,000 iterations, Web Crypto) in `app/server/auth/password.ts`. Sign-up is
   `POST /api/auth/signup`.
 
 The session callback reloads the user from D1 on every request, so changes to
@@ -143,7 +135,7 @@ calendar) belong to an _account_, identified by the owner's user ID.
   sends it as the `x-active-context` header: absent or `personal` for the
   user's own account, `team:<ownerUserId>` for a team account.
 - The server verifies that the signed-in user is an active member of
-  `<ownerUserId>` (`hasAccountAccess()` in `app/lib/team.ts`) and then scopes
+  `<ownerUserId>` (`hasAccountAccess()` in `app/server/services/team.service.ts`) and then scopes
   every query to that owner's ID. A header the user has no access to is
   rejected.
 - `GET /api/team/accessible-accounts` lists the accounts the user can switch
