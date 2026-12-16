@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Agent } from '@/lib/types';
 import { Loader2, ChevronDown } from 'lucide-react';
-import { useApiClient } from '@/lib/api-client';
+import { useAgents } from '@/features/agents/hooks/useAgents';
 
 interface AgentSelectionModalProps {
   isOpen: boolean;
@@ -14,26 +13,8 @@ interface AgentSelectionModalProps {
 }
 
 export default function AgentSelectionModal({ isOpen, onClose, onSelectAgent, contactNumber }: AgentSelectionModalProps) {
-  const [agents, setAgents] = useState<Agent[]>([]);
   const [selectedAgent, setSelectedAgent] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const { get } = useApiClient();
-
-  useEffect(() => {
-    if (isOpen) {
-      setIsLoading(true);
-      get('/api/agents')
-        .then(res => res.json() as Promise<Agent[]>)
-        .then(data => {
-          setAgents(data);
-          setIsLoading(false);
-        })
-        .catch(error => {
-          console.error('Failed to fetch agents:', error);
-          setIsLoading(false);
-        });
-    }
-  }, [isOpen]);
+  const { agents, isLoading } = useAgents({ enabled: isOpen });
 
   const handleSelect = () => {
     if (selectedAgent) {

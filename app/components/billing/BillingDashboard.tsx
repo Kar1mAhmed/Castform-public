@@ -1,18 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
-import { 
-  CreditCard, 
-  DollarSign, 
-  Phone, 
-  AlertTriangle, 
-  ExternalLink, 
-  TrendingUp, 
-  Calendar, 
+import {
+  CreditCard,
+  DollarSign,
+  Phone,
+  AlertTriangle,
+  ExternalLink,
+  TrendingUp,
+  Calendar,
   FileText,
   Star,
   Zap,
@@ -21,150 +21,30 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import PlanSelector from './PlanSelector';
-import type { PlanFeatures } from '@/lib/plans';
+import { getErrorMessage } from '@/lib/api-client';
+import { billingApi } from '@/features/billing/api';
+import { redirectTo, useBillingDashboard, usePlans } from '@/features/billing/hooks/useBilling';
 
-interface BillingData {
-  subscriptionStatus: string;
-  canMakeCall: boolean;
-  totalUnbilledCost: number;
-  totalBilledCost: number;
-  unbilledCallCount: number;
-  unbilledTotalMinutes: number;
-  unbilledSuccessfulCalls: number;
-  unbilledFailedCalls: number;
-  totalCallCount: number;
-  thresholdAmount: number;
-  percentageToThreshold: number;
-  remainingUsage: number;
-  hasExceededUsageLimit: boolean;
-  hasUnpaidInvoices: boolean;
-  needsPaymentRetry: boolean;
-  recentCalls: Array<{
-    id: string;
-    call_name: string;
-    cost: number | null;
-    status: string;
-    created_at: string;
-  }>;
-  currentPeriodEnd: string | null;
-  subscriptionId: string | null;
-  recentInvoices: Array<{
-    id: string;
-    amount: number;
-    status: string;
-    invoice_type: string;
-    created_at: string;
-    hosted_invoice_url: string | null;
-  }>;
-}
-
-interface PlanInfo {
-  planKey: string | null;
-  planName: string;
-  subscriptionStatus: string;
-  features: string[];
-  supportLevel: string;
-  techSupportHours: number;
-  trialDays: number;
-}
-
-interface PlanWithPrice {
-  key: string;
-  plan: PlanFeatures;
-  productId: string;
-  priceId: string;
-}
-
-interface BillingDashboardProps {
-  initialData?: BillingData | null;
-}
-
-export default function BillingDashboard({ initialData }: BillingDashboardProps) {
-  const [data, setData] = useState<BillingData | null>(initialData || null);
-  const [planInfo, setPlanInfo] = useState<PlanInfo | null>(null);
-  const [availablePlans, setAvailablePlans] = useState<PlanWithPrice[]>([]);
-  const [loading, setLoading] = useState(false);
+export default function BillingDashboard() {
+  const { data, isLoading: loading } = useBillingDashboard();
+  const { planInfo, plans: availablePlans, isLoading: isLoadingPlans } = usePlans();
   const [isManaging, setIsManaging] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
 
-  useEffect(() => {
-    async function fetchData() {
-      if (!data) {
-        setLoading(true);
-        try {
-          const response = await fetch('/api/billing/dashboard');
-          if (response.ok) {
-            const billingData = await response.json() as BillingData;
-            setData(billingData);
-          }
-        } catch (error) {
-          console.error('Failed to fetch billing data:', error);
-        } finally {
-          setLoading(false);
-        }
-      }
-    }
-
-    async function fetchPlanInfo() {
-      try {
-        const response = await fetch('/api/billing/plan-info');
-        if (response.ok) {
-          const planData = await response.json() as PlanInfo;
-          setPlanInfo(planData);
-        }
-      } catch (error) {
-        console.error('Failed to fetch plan info:', error);
-      }
-    }
-
-    async function fetchPlans() {
-      try {
-        const response = await fetch('/api/billing/plans');
-        if (response.ok) {
-          const planData = await response.json() as { plans: PlanWithPrice[] };
-          setAvailablePlans(planData.plans);
-        }
-      } catch (error) {
-        console.error('Failed to fetch plans:', error);
-      }
-    }
-
-    fetchData();
-    fetchPlanInfo();
-    fetchPlans();
-  }, [data]);
-
   const handlePlanSelect = async (planKey: string, priceId: string) => {
     try {
-      const response = await fetch('/api/billing/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planKey, priceId })
-      });
-      
-      const result = await response.json() as { url?: string };
-      if (result.url) {
-        window.location.href = result.url;
-      }
+      redirectTo(await billingApi.subscribe(planKey, priceId));
     } catch (error) {
-      console.error('Error selecting plan:', error);
-      toast.error('Failed to start subscription process');
+      toast.error(getErrorMessage(error, 'Failed to start subscription process'));
     }
   };
 
   const handleManageSubscription = async () => {
     setIsManaging(true);
     try {
-      const response = await fetch('/api/billing/manage', {
-        method: 'POST',
-      });
-      const result = await response.json() as { url?: string };
-      if (result.url) {
-        window.location.href = result.url;
-      }
+      redirectTo(await billingApi.manage());
     } catch (error) {
-      console.error('Error managing subscription:', error);
-      toast.error('Failed to open billing portal');
+      toast.error(getErrorMessage(error, 'Failed to open billing portal'));
     } finally {
       setIsManaging(false);
     }
@@ -183,7 +63,7 @@ export default function BillingDashboard({ initialData }: BillingDashboardProps)
   const formatCurrency = (cents: number) => `$${(cents / 100).toFixed(2)}`;
   const formatDate = (dateString: string) => new Date(dateString).toLocaleDateString();
 
-  if (loading || !data) {
+  if (loading || isLoadingPlans || !data) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="flex items-center space-x-2">

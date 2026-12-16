@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { promptTemplates, PromptTemplate } from '../../lib/prompt-templates';
-import { Agent } from '@/lib/types';
-import { useApiClient } from '@/lib/api-client';
+import type { Agent } from '@/lib/types';
+import { getErrorMessage } from '@/lib/api-client';
+import { agentsApi, type AgentInput } from '@/features/agents/api';
 
 interface AgentModalProps {
   isOpen: boolean;
@@ -127,8 +128,7 @@ export default function AgentModal({
   agent,
 }: AgentModalProps) {
   const isEditing = !!agent;
-  const { post, patch } = useApiClient();
-  
+
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [agentGoal, setAgentGoal] = useState('');
@@ -171,7 +171,7 @@ export default function AgentModal({
           ? agent.voice_id 
           : '1Vfh5513FvFZwXQWbXEP';
         setVoiceId(validVoiceId);
-        setLanguage((agent as any).language || 'en');
+        setLanguage((agent.language as LanguageCode | undefined) || 'en');
         setFirstMessage(agent.first_message || '');
         setTool(agent.tool || 'none');
       } else {
@@ -213,17 +213,10 @@ export default function AgentModal({
     }
     setIsSummarizing(true);
     try {
-      const response = await post('/api/summarize', { url: websiteUrl });
-
-      if (response.ok) {
-        const data = await response.json() as { summary: string };
-        setWebsiteSummary(data.summary);
-        toast.success('Website summarized successfully!');
-      } else {
-        toast.error('Failed to summarize website.');
-      }
-    } catch (error) {
-      toast.error('Error summarizing website.');
+      setWebsiteSummary(await agentsApi.summarizeWebsite(websiteUrl));
+      toast.success('Website summarized successfully!');
+    } catch {
+      toast.error('Failed to summarize website.');
     } finally {
       setIsSummarizing(false);
     }
@@ -233,8 +226,7 @@ export default function AgentModal({
     e.preventDefault();
     setIsLoading(true);
 
-    const payload = {
-      ...(isEditing && { id: agent.id }),
+    const payload: AgentInput = {
       name,
       description,
       agent_goal: agentGoal,
@@ -254,30 +246,17 @@ export default function AgentModal({
     };
 
     try {
-      const response = isEditing 
-        ? await patch('/api/agents', payload)
-        : await post('/api/agents', payload);
-
-      if (!response.ok) {
-        const errorData = await response.json() as { error: string };
-        toast.error(errorData.error || `An unknown error occurred while ${isEditing ? 'updating' : 'creating'} the agent.`);
-        return;
-      }
-
-      const result = await response.json() as { agent?: Agent };
-      toast.success(`Agent ${isEditing ? 'updated' : 'created'} successfully!`);
-      
-      if (isEditing) {
-        // For editing, we need to fetch the updated agent or construct it
-        onAgentSaved({ ...agent, ...payload } as Agent);
+      if (agent) {
+        await agentsApi.update({ id: agent.id, ...payload });
+        // PATCH does not return the agent, so merge the saved fields locally.
+        onAgentSaved({ ...agent, ...payload });
       } else {
-        // For creating, the API returns the new agent
-        onAgentSaved(result.agent!);
+        onAgentSaved(await agentsApi.create(payload));
       }
-      
+      toast.success(`Agent ${isEditing ? 'updated' : 'created'} successfully!`);
       onClose();
-    } catch (err: any) {
-      toast.error('A network error occurred. Please try again.');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'A network error occurred. Please try again.'));
     } finally {
       setIsLoading(false);
     }

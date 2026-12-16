@@ -1,40 +1,20 @@
 'use client'
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Phone, Clock, CheckCircle, XCircle } from 'lucide-react';
-import { BillingDashboardData } from '@/lib/billing';
-import { useApiClient } from '@/lib/api-client';
+import { useBillingDashboard } from '@/features/billing/hooks/useBilling';
 
 export const runtime = 'edge';
 
 export default function DashboardPage() {
-  const [data, setData] = useState<BillingDashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading: loading, error } = useBillingDashboard();
   const [timeRange, setTimeRange] = useState('7d');
-  const { get } = useApiClient();
 
   useEffect(() => {
-    async function fetchData() {
-      try {
-        setLoading(true);
-        const response = await get('/api/billing/dashboard');
-        if (!response.ok) {
-          throw new Error('Failed to fetch dashboard data');
-        }
-        const result: BillingDashboardData = await response.json();
-        setData(result);
-      } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
-        toast.error('Error fetching data', { description: errorMessage });
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchData();
-  }, []);
+    if (error) toast.error('Error fetching data', { description: error });
+  }, [error]);
 
   const liveStats = data ? [
     { name: 'Calls', value: data.unbilledCallCount.toString(), icon: <Phone className="h-6 w-6 text-gray-500" /> },

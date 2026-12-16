@@ -1,133 +1,190 @@
-# Castform Voice Platform
+# Castform
 
-![License](https://img.shields.io/badge/license-Private-blue.svg)
-![Status](https://img.shields.io/badge/status-Live-success.svg)
-![Stack](https://img.shields.io/badge/tech-Next.js_15_|_Cloudflare_Edge-black.svg)
+**Build AI voice agents, then let them make and take phone calls for your
+business.**
 
-**Castform Voice** is an enterprise-grade Voice AI orchestration platform designed to democratize access to intelligent conversational agents. By combining ultra-low latency edge compute with state-of-the-art LLMs and Voice Synthesis, Castform enables businesses to deploy human-like voice agents that can handle complex workflows, schedule appointments, and manage customer relationships at scale.
+Castform is a web app for creating voice agents on [Vapi](https://vapi.ai),
+running outbound call campaigns against your contact lists, answering inbound
+calls on your own phone numbers, and booking meetings straight into Google
+Calendar. It runs on Cloudflare Pages at the edge.
 
-We are bridging the gap between static IVR systems and true AI intelligence, providing a unified workspace for teams to build, test, and perform.
+[Quick start](#quick-start) · [Docs](docs/README.md) ·
+[Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) ·
+[Contributing](CONTRIBUTING.md)
 
----
+## Features
 
-## 🎯 Real-World Applications
+- **Voice agents.** Configure prompt, goal, first message, language, LLM,
+  voice and transcriber; start from prompt templates; personalise each call
+  with `{{name}}`, `{{email}}`, `{{phone_number}}` and `{{info}}`.
+- **Website knowledge.** Summarise a company website with Gemini and add it
+  to the agent's context.
+- **Outbound calls and campaigns.** Call one contact or a batch of up to 100
+  contacts at once; organise contacts in lists and import them from CSV.
+- **Inbound calls.** Connect your Twilio number and choose which agent
+  answers it.
+- **Call history.** Status, duration, cost, transcript and recording for every
+  call, updated by Vapi webhooks.
+- **Meeting booking.** Agents with the `book_meeting` tool create events in
+  the connected Google Calendar during the call.
+- **Teams.** Invite members to your account, switch between personal and team
+  workspaces, and brand your organization with a logo.
+- **Billing.** Stripe subscriptions with four plans, trials, Customer Portal
+  and usage-based invoicing for call costs.
+- **Sign-in.** Google or username and password.
 
-Castform is built to solve diverse business challenges through voice automation:
+## Screenshots
 
-### 📞 Intelligent Inbound Support
-Replace rigid phone trees with fluid conversational AI.
-- **Instant Triage:** Agents understand intent and route calls immediately.
-- **24/7 Availability:** Zero wait times for customers, regardless of volume.
-- **FAQ Handling:** Automatically resolve common queries without human intervention.
+_Screenshots coming soon._ Add images to `docs/images/` and reference them
+here (dashboard, agent builder, call history, billing).
 
-### 💼 Outbound Sales & Lead Gen
-Scale outreach without scaling headcount.
-- **Batch Campaigns:** Upload CSV contacts and trigger thousands of calls simultaneously.
-- **Lead Qualification:** Agents ask qualifying questions and tag high-value prospects in real-time.
-- **Warm Handoffs:** Seamlessly transfer hot leads to human closers.
+## Tech stack
 
-### 🗓️ Autonomous Scheduling
-Turn conversations into calendar events.
-- **Direct Integration:** Agents check Google Calendar availability in real-time.
-- **Booking Management:** Negotiate times, book slots, and send calendar invites automatically during the call.
-- **Reminders:** Proactive outbound calls to reduce appointment no-shows.
+| Area         | Technology                                                                  |
+| ------------ | --------------------------------------------------------------------------- |
+| Framework    | Next.js 15 (App Router), React 19, TypeScript                               |
+| Hosting      | Cloudflare Pages via `@cloudflare/next-on-pages` (edge runtime)             |
+| Data         | Cloudflare D1 (SQLite), R2 (logos), KV                                      |
+| Auth         | Auth.js (NextAuth v5): Google OAuth + credentials, JWT sessions             |
+| UI           | Tailwind CSS, Radix UI, `class-variance-authority`, Framer Motion, Sonner   |
+| Validation   | zod                                                                         |
+| Integrations | Vapi (voice, telephony via Twilio), Stripe, Google Calendar, Gemini, Resend |
+| Tooling      | ESLint, Prettier, Wrangler, GitHub Actions                                  |
 
----
+## Architecture
 
-## 🚀 Comprehensive Feature Suite
-
-### 🎙️ Agent Orchestration
-Design agents that represent your brand perfectly.
-- **Multi-Model Intelligence:** Select from top-tier LLMs to power conversation logic.
-- **Voice Synthesis Library:** Access 20+ ultra-realistic voice models with customizable stability and similarity boost.
-- **Prompt Engineering Studio:** Define complex personas, rule sets, and operational boundaries using our advanced system prompt editor.
-- **Dynamic Variable Injection:** Personalize every call by injecting contact names, account details, and custom data into the agent's context.
-
-### ⚡ Operational Control Center
-- **Live Call Dashboard:** Monitor active calls in real-time with status indicators.
-- **Detailed Analytics:** Track minutes usage, cost-per-call, and success rates.
-- **Transcript Repository:** Searchable history of every conversation with full text transcripts and audio downloads.
-- **Telephony Management:** Instantly provision and configure local phone numbers via Twilio integration.
-
-### 🏢 Collaborative Workspace
-Built for teams, not just individuals.
-- **Multi-Tenant Organization:** Create distinct workspaces for different clients or departments.
-- **Team Invitations:** Seamlessly onboard team members with secure email invitations.
-- **Role-Based Access:** Control who can view billing, edit agents, or launch campaigns.
-
-### � Financial Infrastructure
-- **Flexible Billing Engine:** Integrated billing system supporting both subscription tiers and usage-based top-ups.
-- **Auto-Recharge:** "Set and forget" wallet management ensures operations never stop due to insufficient funds.
-- **Usage Transparency:** Granular breakdown of costs per agent and per campaign.
-
----
-
-## 🛠️ Technical Architecture
-
-Designed for performance, scalability, and maintainability.
-
-- **Edge-First Design:** Deployed on **Cloudflare Pages** with **Edge Runtime** to minimize latency—crucial for voice applications.
-- **Database:** **Cloudflare D1** (Distributed SQLite) provides a high-read-throughput relational database at the edge.
-- **Type-Safety:** End-to-end **TypeScript** implementation reduces runtime errors and accelerates development.
-- **Security:** **NextAuth.js** powered authentication with middleware protection for all API and dashboard routes.
-
----
-
-## 📂 Project Structure
-
-A clean, modular architecture separating concerns for maximum scalability.
-
-```bash
-├── app/                  # Next.js App Router
-│   ├── (dashboard)/      # Authenticated Workspace
-│   │   ├── agents/       # Agent Builder & Config
-│   │   ├── calls/        # Analytics & History
-│   │   ├── contacts/     # CRM & CSV Import
-│   │   └── teams/        # Member Management
-│   └── api/              # Edge API Routes (Webhooks/Payments)
-├── lib/                  # Shared Utilities
-│   ├── clients/          # Twilio, VAPI, Stripe Wrappers
-│   └── db/               # D1 Schema & Queries
-├── components/           # Design System (Radix UI)
-└── migrations/           # SQL Database Versioning
+```mermaid
+flowchart LR
+  Browser["Browser<br/>React UI"] -->|"fetch + x-active-context"| Routes
+  subgraph Pages["Cloudflare Pages (edge)"]
+    Routes["API routes<br/>app/api"] --> Services["Services<br/>app/server/services"]
+    Services --> Repos["Repositories<br/>app/server/db"]
+    Services --> Integrations["Integrations<br/>app/server/integrations"]
+  end
+  Repos --> D1[("D1")]
+  Services --> R2[("R2")]
+  Integrations --> Vapi & Stripe & Google["Google<br/>OAuth / Calendar / Gemini"] & Resend
+  Vapi -->|webhooks| Routes
+  Stripe -->|webhooks| Routes
 ```
 
----
+API routes stay thin (auth, validation, response), services hold the business
+rules, repositories hold the SQL, and integrations wrap external APIs. Every
+resource belongs to an account; the `x-active-context` header selects the
+personal or a team account. The backend is being migrated to this layout, so
+some routes still contain their logic directly. Full details in
+[docs/architecture.md](docs/architecture.md).
 
-## 💻 Getting Started
+## Project structure
 
-### Prerequisites
-- Node.js 20+
-- Cloudflare Wrangler CLI
-- Stripe CLI
+```
+.
+├── app/
+│   ├── (dashboard)/      # Authenticated pages: agents, calls, contacts, billing, teams, ...
+│   ├── api/              # Edge API routes (thin HTTP layer) and webhooks
+│   ├── server/           # Backend layers: services, db/repositories, integrations, http, env
+│   ├── components/
+│   │   ├── ui/           # Design-system primitives
+│   │   └── <feature>/    # Feature components (agents, contacts, billing, ...)
+│   ├── lib/              # Legacy helpers being moved into app/server
+│   ├── actions/          # Server actions (Google Calendar connect)
+│   ├── onboarding/       # Billing setup after sign-up
+│   └── admin/            # Internal admin page
+├── migrations/           # D1 schema, applied in filename order
+├── docs/                 # Guides (start at docs/README.md)
+├── scripts/setup.mjs     # One-command local setup
+├── examples/             # Sample contacts CSV
+├── middleware.ts         # Auth and billing gate for pages
+├── wrangler.jsonc        # Cloudflare bindings (D1, KV, R2)
+└── .dev.vars.example     # Local environment template
+```
 
-### Quick Setup
+## Quick start
 
-1. **Clone & Install**
-   ```bash
-   git clone <repo-url>
-   npm install
-   ```
+**Prerequisites:** Node.js 20+ and npm. No Cloudflare account is needed for
+local development.
 
-2. **Environment Config**
-   Set up your `.env.local` with keys for VAPI, Twilio, OpenAI, and Stripe.
+```bash
+git clone https://github.com/Kar1mAhmed/Castform-public.git castform
+cd castform
+npm run setup   # install, create .dev.vars with generated secrets, migrate the local DB
+npm run dev     # http://localhost:3000
+```
 
-3. **Launch Development Envs**
-   ```bash
-   # Run the Next.js dev server
-   npm run dev
-   ```
+<details>
+<summary>Manual steps (what <code>npm run setup</code> does)</summary>
 
-4. **Database Migration**
-   ```bash
-   # Initialize local D1 database
-   npm run migrations-local
-   ```
+```bash
+npm install
+cp .dev.vars.example .dev.vars
+# set AUTH_SECRET:     npx auth secret
+# set ENCRYPTION_KEY:  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+npm run db:migrate:local
+npm run dev
+```
 
----
+</details>
 
-## 🔒 Enterprise Security
-- **Data Isolation:** Strict tenant separation ensures data privacy.
-- **Secure Webhooks:** Signature verification for all external callback events (Stripe/VAPI).
-- **Compliance Ready:** Structured logging and retention policies.
+Then sign up with a username and password. New accounts are sent to billing
+setup; to skip Stripe locally, see
+[First sign-in](docs/getting-started.md#first-sign-in).
 
+**On Windows**, Smart App Control can block Wrangler's local runtime
+(`spawn UNKNOWN`). Run the project in WSL 2; see
+[Troubleshooting → Windows](docs/getting-started.md#windows-smart-app-control-blocks-wrangler).
+
+## Which features need which keys
+
+The app boots with only `AUTH_SECRET` and `ENCRYPTION_KEY` (generated by
+`npm run setup`). Add keys to `.dev.vars` to enable more:
+
+| Feature                                           | Keys                                                                 | Guide                                                          |
+| ------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Username/password sign-in, contacts, teams, logos | none                                                                 | [getting-started](docs/getting-started.md)                     |
+| Agents, calls, campaigns, phone numbers           | `VAPI_PRIVATE_KEY` (+ `VAPI_SECRET` recommended)                     | [Vapi](docs/integrations/vapi.md)                              |
+| Google sign-in, Calendar booking                  | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                           | [Google](docs/integrations/google.md)                          |
+| Website summaries                                 | `GEMINI_API_KEY`                                                     | [Google](docs/integrations/google.md#gemini-website-summaries) |
+| Subscriptions and usage billing                   | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, plan product/price IDs | [Stripe](docs/integrations/stripe.md)                          |
+| Transactional email (logged only without a key)   | `RESEND_API_KEY`, `EMAIL_FROM`                                       | [Email](docs/integrations/email-auth.md)                       |
+| `/admin`                                          | `ADMIN_USERNAME`, `ADMIN_PASSWORD`                                   | [Configuration](docs/configuration.md#admin-page)              |
+
+Every variable is described in [docs/configuration.md](docs/configuration.md).
+
+## Scripts
+
+| Command                     | What it does                                             |
+| --------------------------- | -------------------------------------------------------- |
+| `npm run setup`             | One-command local setup (idempotent)                     |
+| `npm run dev`               | Next.js dev server with local D1/KV/R2                   |
+| `npm run check`             | `typecheck` + `lint`; run before every PR                |
+| `npm run typecheck`         | `tsc --noEmit`                                           |
+| `npm run lint`              | ESLint                                                   |
+| `npm run build`             | `next build`                                             |
+| `npm run start`             | Serve a `next build` with Node (not how production runs) |
+| `npm run db:migrate:local`  | Apply migrations to the local D1 database                |
+| `npm run db:migrate:remote` | Apply migrations to the Cloudflare D1 database           |
+| `npm run pages:build`       | Build for Cloudflare Pages (`@cloudflare/next-on-pages`) |
+| `npm run preview`           | Build and run the Pages output locally with Wrangler     |
+| `npm run deploy`            | Build and deploy to Cloudflare Pages                     |
+| `npm run cf-typegen`        | Regenerate binding types in `env.d.ts`                   |
+| `npm run stripe:listen`     | Forward Stripe webhooks to `localhost:3000` (Stripe CLI) |
+
+## Deployment
+
+Production runs on Cloudflare Pages: create the D1 database, KV namespace and
+R2 bucket, put their IDs in `wrangler.jsonc`, set secrets with
+`wrangler pages secret put`, run `npm run db:migrate:remote`, then
+`npm run deploy`. Point the Stripe and Vapi webhooks at
+`/api/webhooks/stripe` and `/api/webhooks/vapi`. Step by step:
+[docs/deployment.md](docs/deployment.md).
+
+## Contributing
+
+Branch naming, commit style, the `npm run check` requirement and the rules
+for where code goes are in [CONTRIBUTING.md](CONTRIBUTING.md). CI runs
+typecheck, lint and a production build on every pull request.
+
+## License
+
+No license has been granted. All rights reserved by the repository owner;
+contact the owner before using this code.
