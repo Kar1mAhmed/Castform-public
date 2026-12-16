@@ -5,7 +5,12 @@ import { vapi, type VapiPhoneCallPayload } from '@/server/integrations/vapi';
 import * as agentRepo from '@/server/db/repositories/agent.repository';
 import type { AgentRow } from '@/server/db/repositories/agent.repository';
 import * as callRepo from '@/server/db/repositories/call.repository';
-import type { CallContactInput, CreateCallInput, ListCallsQuery } from '@/server/validation/call.schema';
+import type {
+  BatchCallInput,
+  CallContactInput,
+  CreateCallInput,
+  ListCallsQuery,
+} from '@/server/validation/call.schema';
 import { assertCanMakeCalls } from './call-eligibility';
 
 /** Normalises a phone number to E.164, assuming North America for bare 10/11-digit numbers. */
@@ -109,4 +114,118 @@ export async function getCallDetails(accountId: string, callId: string) {
     startedAt: vapiCall.startedAt,
     endedAt: vapiCall.endedAt,
   };
+}
+
+// ---- Batch calls ------------------------------------------------------------
+
+/** How many Vapi calls are started concurrently. */
+const CONCURRENCY = 10;
+
+export interface ContactCallResult {
+  contactId: string;
+  contactName: string;
+  contactPhone: string;
+  success: boolean;
+  callId?: string;
+  error?: string;
+}
+
+export interface BatchCallResult {
+  success: boolean;
+  totalContacts: number;
+  successfulCalls: number;
+  failedCalls: number;
+  errors: string[];
+  callIds: string[];
+  contactResults: ContactCallResult[];
+}
+
+function errorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'details' in error) {
+    const details = (error as { details?: unknown }).details;
+    if (details && typeof details === 'object' && 'message' in details) {
+      const message = (details as { message?: unknown }).message;
+      if (typeof message === 'string') return message;
+    }
+  }
+  return error instanceof Error ? error.message : 'Unknown error';
+}
+
+/**
+ * Calls every contact with the given agent, CONCURRENCY at a time. Individual
+ * failures are reported per contact instead of failing the whole batch.
+ */
+export async function placeBatchCalls(accountId: string, input: BatchCallInput): Promise<BatchCallResult> {
+  await assertCanMakeCalls(accountId, 'Batch calls not allowed');
+  const agent = await findAgentForCalls(accountId, input.agentId);
+
+  const result: BatchCallResult = {
+    success: true,
+    totalContacts: input.contacts.length,
+    successfulCalls: 0,
+    failedCalls: 0,
+    errors: [],
+    callIds: [],
+    contactResults: [],
+  };
+
+  const createdAt = new Date().toISOString();
+
+  const callContact = async (contact: CallContactInput): Promise<void> => {
+    const contactResult: ContactCallResult = {
+      contactId: contact.id,
+      contactName: contact.name,
+      contactPhone: contact.phone_number,
+      success: false,
+    };
+    result.contactResults.push(contactResult);
+
+    let callId: string;
+    try {
+      const call = await vapi.calls.createPhoneCall(buildPhoneCallPayload(agent.id, input.phoneNumberId, contact));
+      callId = call.id;
+    } catch (error) {
+      const message = errorMessage(error);
+      contactResult.error = message;
+      result.errors.push(`Call failed for ${contact.name}: ${message}`);
+      result.failedCalls++;
+      return;
+    }
+
+    try {
+      await callRepo.insert({
+        id: callId,
+        accountId,
+        contactId: contact.id,
+        agentId: agent.id,
+        callName: buildCallName(contact.phone_number, agent.name),
+        status: 'in-progress',
+        createdAt,
+      });
+    } catch (error) {
+      logger.error('Failed to save batch call record', { callId, error });
+      contactResult.error = 'Failed to save call record';
+      result.errors.push(`Failed to save call record for ${contact.name}`);
+      result.failedCalls++;
+      return;
+    }
+
+    contactResult.success = true;
+    contactResult.callId = callId;
+    result.successfulCalls++;
+    result.callIds.push(callId);
+  };
+
+  for (let i = 0; i < input.contacts.length; i += CONCURRENCY) {
+    await Promise.all(input.contacts.slice(i, i + CONCURRENCY).map(callContact));
+  }
+
+  result.success = result.successfulCalls > 0;
+  logger.info('Batch call finished', {
+    accountId,
+    total: result.totalContacts,
+    successful: result.successfulCalls,
+    failed: result.failedCalls,
+  });
+  return result;
 }
