@@ -4,6 +4,7 @@ import { D1Database } from '@cloudflare/workers-types';
 import { z } from 'zod';
 import { isValidPhoneNumber } from 'libphonenumber-js';
 import { auth } from '@/lib/auth';
+import { getEffectiveUserId } from '@/lib/context';
 
 export const runtime = 'edge';
 
@@ -61,15 +62,19 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ cont
 
         const { name, phone_number, email, age, gender, location, job, info } = parsedBody.data;
         const { contactId } = await params;
+        const effectiveUserId = await getEffectiveUserId(req);
 
         const db: D1Database = getRequestContext().env.CASTFORM_DB;
 
         // Since we removed the individual fields, we need to update the query to only use the remaining fields
         const stmt = db.prepare(
-            'UPDATE Contacts SET name = ?, phone_number = ?, email = ?, info = ? WHERE id = ?'
-        ).bind(name, phone_number, email, info, contactId);
+            'UPDATE Contacts SET name = ?, phone_number = ?, email = ?, info = ? WHERE id = ? AND list_id IN (SELECT id FROM ContactLists WHERE user_id = ?)'
+        ).bind(name, phone_number, email, info, contactId, effectiveUserId);
 
-        await stmt.run();
+        const { meta } = await stmt.run();
+        if (!meta.changes) {
+            return NextResponse.json({ error: 'Contact not found or access denied' }, { status: 404 });
+        }
 
         return NextResponse.json({ success: true });
     } catch (error) {
@@ -86,10 +91,14 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ c
 
     try {
         const { contactId } = await params;
+        const effectiveUserId = await getEffectiveUserId(req);
         const db: D1Database = getRequestContext().env.CASTFORM_DB;
 
-        const stmt = db.prepare('DELETE FROM Contacts WHERE id = ?').bind(contactId);
-        await stmt.run();
+        const stmt = db.prepare('DELETE FROM Contacts WHERE id = ? AND list_id IN (SELECT id FROM ContactLists WHERE user_id = ?)').bind(contactId, effectiveUserId);
+        const { meta } = await stmt.run();
+        if (!meta.changes) {
+            return NextResponse.json({ error: 'Contact not found or access denied' }, { status: 404 });
+        }
 
         return NextResponse.json({ success: true });
     } catch (error) {
