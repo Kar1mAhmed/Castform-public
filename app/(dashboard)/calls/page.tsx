@@ -1,55 +1,16 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Eye, Search, Loader2, Calendar, Phone, User, Clock, DollarSign, FileText, Download } from 'lucide-react'
-import type { Call } from '@/lib/types'
-import { useApiClient } from '@/lib/api-client'
-
-interface CallWithDetails extends Call {
-  contact_name: string
-  contact_phone: string
-  agent_name: string
-}
+import { Search, Loader2, Phone, User, Clock, DollarSign, FileText, Download } from 'lucide-react'
+import type { CallWithDetails } from '@/features/calls/api'
+import { useCalls } from '@/features/calls/hooks/useCalls'
 
 export default function CallsPage() {
-  const [calls, setCalls] = useState<CallWithDetails[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { calls, isLoading: loading, error, reload: fetchCalls } = useCalls()
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCallId, setSelectedCallId] = useState<string | null>(null)
   const [showTranscriptModal, setShowTranscriptModal] = useState(false)
   const [selectedCall, setSelectedCall] = useState<CallWithDetails | null>(null)
-  const { get } = useApiClient()
-
-  // Fetch calls from API
-  useEffect(() => {
-    fetchCalls()
-  }, [])
-
-  const fetchCalls = async () => {
-    try {
-      setLoading(true)
-      const response = await get('/api/calls')
-      if (!response.ok) {
-        throw new Error('Failed to fetch calls')
-      }
-      const callsData = await response.json() as CallWithDetails[]
-      setCalls(callsData)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch calls')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleViewCall = async (callId: string) => {
-    setSelectedCallId(callId)
-    // You can implement a modal or navigate to call details here
-    // For now, we'll just log it
-    console.log('Viewing call:', callId)
-  }
-
   const filteredCalls = calls.filter(call => {
     const searchLower = searchTerm.toLowerCase()
     return (

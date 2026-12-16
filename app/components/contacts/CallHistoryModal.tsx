@@ -1,27 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { X, Phone, Clock, DollarSign, Eye, Loader2, FileText, Download } from 'lucide-react'
+import { X, Phone, Loader2, FileText, Download } from 'lucide-react'
 import type { Contact } from '@/lib/types'
-
-interface CallWithDetails {
-  id: string
-  contact_id: string
-  agent_id: string
-  call_name: string
-  status?: string
-  end_reason?: string
-  duration?: number
-  cost?: number
-  transcript?: string
-  recording_url?: string
-  created_at: string
-  updated_at: string
-  contact_name: string
-  contact_phone: string
-  agent_name: string
-}
+import type { CallWithDetails } from '@/features/calls/api'
+import { useContactCalls } from '@/features/calls/hooks/useCalls'
 
 interface CallHistoryModalProps {
   show: boolean
@@ -30,36 +14,14 @@ interface CallHistoryModalProps {
 }
 
 export default function CallHistoryModal({ show, contact, onClose }: CallHistoryModalProps) {
-  const [calls, setCalls] = useState<CallWithDetails[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const {
+    calls,
+    isLoading: loading,
+    error,
+    reload: fetchCallHistory,
+  } = useContactCalls(show ? contact?.id : null)
   const [showTranscriptModal, setShowTranscriptModal] = useState(false)
   const [selectedCall, setSelectedCall] = useState<CallWithDetails | null>(null)
-
-  useEffect(() => {
-    if (show && contact) {
-      fetchCallHistory()
-    }
-  }, [show, contact])
-
-  const fetchCallHistory = async () => {
-    if (!contact) return
-
-    try {
-      setLoading(true)
-      setError(null)
-      const response = await fetch(`/api/calls?contactId=${contact.id}`)
-      if (!response.ok) {
-        throw new Error('Failed to fetch call history')
-      }
-      const callsData = await response.json() as CallWithDetails[]
-      setCalls(callsData)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch call history')
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const formatDuration = (seconds?: number) => {
     if (!seconds) return 'N/A'
@@ -75,11 +37,6 @@ export default function CallHistoryModal({ show, contact, onClose }: CallHistory
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString()
-  }
-
-  const handleViewDetails = (callId: string) => {
-    // TODO: Implement call details modal or navigation
-    console.log('View call details:', callId)
   }
 
   const handleViewTranscript = (call: CallWithDetails) => {
