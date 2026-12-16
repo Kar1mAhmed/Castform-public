@@ -11,7 +11,8 @@ import { ConnectNumberForm } from '@/features/phone-numbers/components/ConnectNu
 import { ConnectedNumberCard } from '@/features/phone-numbers/components/ConnectedNumberCard';
 import { InboundAgentCard } from '@/features/phone-numbers/components/InboundAgentCard';
 import { TwilioInstructions } from '@/features/phone-numbers/components/TwilioInstructions';
-import { ConfirmDialog, ErrorState, PageHeader, Skeleton } from '@/features/shared/ui';
+import { ConfirmDialog, PageHeader, Skeleton } from '@/components/ui';
+import { ErrorState } from '@/features/shared/ui';
 
 export default function PhoneNumberPage() {
   const number = usePhoneNumber();
@@ -63,8 +64,8 @@ export default function PhoneNumberPage() {
   if (number.isLoading || isLoadingAgents) {
     content = (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2" role="status" aria-label="Loading">
-        <Skeleton className="h-64" />
-        <Skeleton className="h-64" />
+        <Skeleton className="h-64 rounded-xl" />
+        <Skeleton className="h-64 rounded-xl" />
       </div>
     );
   } else if (number.error) {
@@ -98,14 +99,12 @@ export default function PhoneNumberPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-4xl space-y-8">
-        <PageHeader
-          title="Phone Number Management"
-          description="Connect your Twilio phone number and configure inbound call handling"
-        />
-        {content}
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title="Phone Number Management"
+        description="Connect your Twilio phone number and configure inbound call handling"
+      />
+      {content}
 
       <ConfirmDialog
         open={confirmDisconnect}

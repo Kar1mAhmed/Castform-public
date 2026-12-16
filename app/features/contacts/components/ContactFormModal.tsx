@@ -5,9 +5,21 @@ import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import type { E164Number } from 'libphonenumber-js';
 import 'react-phone-number-input/style.css';
 import './phone-input.css';
-import { Button } from '@/components/ui/button';
+import { controlStyles } from '@/components/ui/input';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Field,
+  Input,
+  Textarea,
+} from '@/components/ui';
 import type { Contact } from '@/lib/types';
-import { Field, Modal, Spinner, TextInput, Textarea, describedBy } from '@/features/shared/ui';
+import { cn } from '@/lib/utils';
 import type { ContactInput } from '../api';
 import { composeInfo, parseInfo } from '../lib/contact-info';
 
@@ -124,112 +136,104 @@ export function ContactFormModal({
     !!values.name && !!values.phoneNumber && Object.keys(errors).length === 0 && !isSubmitting;
 
   return (
-    <Modal
-      open={open}
-      onOpenChange={(next) => !next && onClose()}
-      dismissible={!isSubmitting}
-      size="lg"
-      title={title}
-      footer={
-        <>
+    <Dialog open={open} onOpenChange={(next) => !next && !isSubmitting && onClose()}>
+      <DialogContent size="lg" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form id={formId} onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field label="Name" required>
+                <Input
+                  id="contact-name"
+                  value={values.name}
+                  onChange={(e) => set('name', e.target.value)}
+                  required
+                  autoComplete="off"
+                />
+              </Field>
+              <Field label="Phone Number" required error={errors.phoneNumber}>
+                <PhoneInput
+                  id="contact-phone"
+                  international
+                  defaultCountry="US"
+                  value={values.phoneNumber}
+                  onChange={(value) => set('phoneNumber', value)}
+                  onBlur={() => setErrors(validate(values))}
+                  className={cn(
+                    controlStyles,
+                    'flex h-10 items-center py-2 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20',
+                    errors.phoneNumber && 'border-destructive focus-within:ring-destructive/20',
+                  )}
+                  numberInputProps={{ className: 'w-full bg-transparent focus:outline-none' }}
+                />
+              </Field>
+            </div>
+
+            <Field label="Email (optional)" error={errors.email}>
+              <Input
+                id="contact-email"
+                type="email"
+                value={values.email}
+                onChange={(e) => set('email', e.target.value)}
+                onBlur={() => setErrors(validate(values))}
+              />
+            </Field>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field label="Age (optional)">
+                <Input
+                  id="contact-age"
+                  type="number"
+                  min={0}
+                  value={values.age}
+                  onChange={(e) => set('age', e.target.value)}
+                />
+              </Field>
+              <Field label="Gender (optional)">
+                <Input
+                  id="contact-gender"
+                  value={values.gender}
+                  onChange={(e) => set('gender', e.target.value)}
+                />
+              </Field>
+              <Field label="Location (optional)">
+                <Input
+                  id="contact-location"
+                  value={values.location}
+                  onChange={(e) => set('location', e.target.value)}
+                />
+              </Field>
+              <Field label="Job Title (optional)">
+                <Input
+                  id="contact-job"
+                  value={values.job}
+                  onChange={(e) => set('job', e.target.value)}
+                />
+              </Field>
+            </div>
+
+            <Field label="Additional Info">
+              <Textarea
+                id="contact-info"
+                value={values.info}
+                onChange={(e) => set('info', e.target.value)}
+                rows={3}
+                className="min-h-0"
+              />
+            </Field>
+          </form>
+        </DialogBody>
+        <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button type="submit" form={formId} disabled={!canSubmit}>
-            {isSubmitting && <Spinner size="sm" label={null} className="mr-2 text-current" />}
+          <Button type="submit" form={formId} disabled={!canSubmit} loading={isSubmitting}>
             {isSubmitting ? pendingLabel : submitLabel}
           </Button>
-        </>
-      }
-    >
-      <form id={formId} onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Field id="contact-name" label="Name" required>
-            <TextInput
-              id="contact-name"
-              value={values.name}
-              onChange={(e) => set('name', e.target.value)}
-              required
-              autoComplete="off"
-            />
-          </Field>
-          <Field id="contact-phone" label="Phone Number" required error={errors.phoneNumber}>
-            <div
-              className={`flex w-full items-center rounded-md border bg-white px-3 py-2 focus-within:ring-2 focus-within:ring-primary dark:bg-gray-700 ${
-                errors.phoneNumber ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
-              }`}
-            >
-              <PhoneInput
-                id="contact-phone"
-                international
-                defaultCountry="US"
-                value={values.phoneNumber}
-                onChange={(value) => set('phoneNumber', value)}
-                onBlur={() => setErrors(validate(values))}
-                required
-                numberInputProps={{
-                  className:
-                    'w-full bg-transparent text-gray-900 focus:outline-none dark:text-gray-100',
-                  ...describedBy('contact-phone', { error: errors.phoneNumber }),
-                }}
-              />
-            </div>
-          </Field>
-        </div>
-
-        <Field id="contact-email" label="Email (optional)" error={errors.email}>
-          <TextInput
-            id="contact-email"
-            type="email"
-            value={values.email}
-            onChange={(e) => set('email', e.target.value)}
-            onBlur={() => setErrors(validate(values))}
-            {...describedBy('contact-email', { error: errors.email })}
-          />
-        </Field>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Field id="contact-age" label="Age (optional)">
-            <TextInput
-              id="contact-age"
-              type="number"
-              min={0}
-              value={values.age}
-              onChange={(e) => set('age', e.target.value)}
-            />
-          </Field>
-          <Field id="contact-gender" label="Gender (optional)">
-            <TextInput
-              id="contact-gender"
-              value={values.gender}
-              onChange={(e) => set('gender', e.target.value)}
-            />
-          </Field>
-          <Field id="contact-location" label="Location (optional)">
-            <TextInput
-              id="contact-location"
-              value={values.location}
-              onChange={(e) => set('location', e.target.value)}
-            />
-          </Field>
-          <Field id="contact-job" label="Job Title (optional)">
-            <TextInput
-              id="contact-job"
-              value={values.job}
-              onChange={(e) => set('job', e.target.value)}
-            />
-          </Field>
-        </div>
-
-        <Field id="contact-info" label="Additional Info">
-          <Textarea
-            id="contact-info"
-            value={values.info}
-            onChange={(e) => set('info', e.target.value)}
-            rows={3}
-          />
-        </Field>
-      </form>
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

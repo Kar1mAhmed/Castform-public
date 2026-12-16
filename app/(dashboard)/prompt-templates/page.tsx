@@ -1,10 +1,10 @@
 import { promptLibrary } from '@/lib/prompt-templates';
 import { PromptTemplateCard } from '@/features/prompt-templates/components/PromptTemplateCard';
-import { PageHeader } from '@/features/shared/ui';
+import { Alert, PageHeader } from '@/components/ui';
 
 export default function PromptTemplatesPage() {
   return (
-    <div className="container mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         title="Prompt Templates"
         description="Pre-built prompt templates to help you create effective AI agents quickly."
@@ -16,11 +16,8 @@ export default function PromptTemplatesPage() {
         ))}
       </div>
 
-      <section className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-900/20">
-        <h2 className="mb-2 font-medium text-yellow-900 dark:text-yellow-100">
-          How to Use Templates:
-        </h2>
-        <ol className="list-inside list-decimal space-y-1 text-sm text-yellow-800 dark:text-yellow-200">
+      <Alert variant="warning" title="How to Use Templates:">
+        <ol className="list-inside list-decimal space-y-1">
           <li>Click &quot;Copy Template&quot; to copy the prompt to your clipboard</li>
           <li>Go to your Agent creation/editing form</li>
           <li>Paste the template into the prompt field</li>
@@ -30,7 +27,7 @@ export default function PromptTemplatesPage() {
             data during calls
           </li>
         </ol>
-      </section>
+      </Alert>
     </div>
   );
 }

@@ -4,9 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Field, Spinner } from '@/features/shared/ui';
+import { Button, Field, Input } from '@/components/ui';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
@@ -61,17 +59,12 @@ export function LogoUploader({ onUpload }: LogoUploaderProps) {
 
   if (!file) {
     return (
-      <Field
-        id="logo-file"
-        label="Upload New Logo"
-        hint="Supported formats: JPEG, PNG, WebP. Maximum size: 5MB."
-      >
+      <Field label="Upload New Logo" hint="Supported formats: JPEG, PNG, WebP. Maximum size: 5MB.">
         <Input
           id="logo-file"
           type="file"
           accept="image/jpeg,image/jpg,image/png,image/webp"
           onChange={handleSelect}
-          aria-describedby="logo-file-hint"
         />
       </Field>
     );
@@ -79,12 +72,12 @@ export function LogoUploader({ onUpload }: LogoUploaderProps) {
 
   return (
     <section aria-labelledby="new-logo-heading" className="space-y-4">
-      <h3 id="new-logo-heading" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+      <h3 id="new-logo-heading" className="text-sm font-semibold text-foreground">
         Upload New Logo
       </h3>
-      <div className="flex items-center gap-4 rounded-lg border border-gray-300 p-4 dark:border-gray-600">
+      <div className="flex items-center gap-4 rounded-lg border p-4">
         {previewUrl && (
-          <div className="relative h-16 w-16 overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-700">
+          <div className="relative h-16 w-16 overflow-hidden rounded-lg bg-muted">
             <Image
               src={previewUrl}
               alt="Logo preview"
@@ -95,19 +88,13 @@ export function LogoUploader({ onUpload }: LogoUploaderProps) {
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-gray-900 dark:text-white">{file.name}</p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            {(file.size / 1024 / 1024).toFixed(2)} MB
-          </p>
+          <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
+          <p className="text-xs text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
         </div>
       </div>
       <div className="flex gap-3">
-        <Button onClick={handleUpload} disabled={isUploading} className="flex-1">
-          {isUploading ? (
-            <Spinner size="sm" label={null} className="mr-2 text-current" />
-          ) : (
-            <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
-          )}
+        <Button onClick={handleUpload} loading={isUploading} className="flex-1">
+          {!isUploading && <Upload className="h-4 w-4" aria-hidden="true" />}
           {isUploading ? 'Uploading...' : 'Upload Logo'}
         </Button>
         <Button onClick={clear} variant="outline" disabled={isUploading}>

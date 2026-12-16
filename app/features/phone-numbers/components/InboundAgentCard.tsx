@@ -1,15 +1,21 @@
 import { Bot } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectItemWithDescription,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+  Spinner,
+} from '@/components/ui';
 import type { Agent } from '@/lib/types';
-import { EmptyState, Spinner } from '@/features/shared/ui';
 
 const NO_AGENT = 'none';
 
@@ -30,16 +36,14 @@ export function InboundAgentCard({
   const selectedAgent = agents.find((agent) => agent.id === inboundAgentId);
 
   return (
-    <Card className="border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+    <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-primary/10 p-2">
+          <div className="rounded-lg bg-primary-soft p-2">
             <Bot className="h-6 w-6 text-primary" aria-hidden="true" />
           </div>
           <div>
-            <CardTitle className="text-xl text-gray-900 dark:text-gray-100">
-              Inbound Call Agent
-            </CardTitle>
+            <CardTitle className="text-xl">Inbound Call Agent</CardTitle>
             <CardDescription>Choose which agent handles incoming calls</CardDescription>
           </div>
         </div>
@@ -54,12 +58,9 @@ export function InboundAgentCard({
           />
         ) : (
           <>
-            <label
-              id="inbound-agent-label"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
+            <Label id="inbound-agent-label" className="block">
               Select Agent for Inbound Calls
-            </label>
+            </Label>
             <Select
               value={inboundAgentId || ''}
               onValueChange={(value: string) => onAssign(value === NO_AGENT ? null : value)}
@@ -69,11 +70,11 @@ export function InboundAgentCard({
                 <SelectValue placeholder="Choose an agent...">
                   {selectedAgent ? (
                     <span className="flex items-center gap-2">
-                      <Bot className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                      <Bot className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                       {selectedAgent.name}
                     </span>
                   ) : (
-                    <span className="text-gray-500">No agent assigned</span>
+                    <span className="text-muted-foreground">No agent assigned</span>
                   )}
                 </SelectValue>
               </SelectTrigger>
@@ -93,7 +94,7 @@ export function InboundAgentCard({
 
             {isUpdating ? (
               <p
-                className="flex items-center gap-2 pt-2 text-sm text-gray-500 dark:text-gray-400"
+                className="flex items-center gap-2 pt-2 text-sm text-muted-foreground"
                 role="status"
               >
                 <Spinner size="sm" label={null} />
@@ -101,7 +102,7 @@ export function InboundAgentCard({
               </p>
             ) : (
               !selectedAgent && (
-                <p className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-center text-sm text-gray-500 dark:border-gray-600 dark:bg-gray-700/50 dark:text-gray-400">
+                <p className="rounded-lg bg-muted/60 p-3 text-center text-sm text-muted-foreground">
                   No agent is currently assigned to handle inbound calls.
                 </p>
               )

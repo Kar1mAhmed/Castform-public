@@ -1,5 +1,5 @@
 import { DollarSign, MessageSquare, Phone, UserCheck, Users, type LucideIcon } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui';
 import type { AdminStats } from '../api';
 import { formatUsd } from '../lib/format';
 
@@ -13,12 +13,14 @@ function StatCard({
   icon: LucideIcon;
 }) {
   return (
-    <Card className="border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+    <Card>
       <CardContent className="flex items-center p-6">
-        <Icon className="h-8 w-8 flex-shrink-0 text-primary" aria-hidden="true" />
+        <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
         <div className="ml-4">
-          <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{label}</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white">{value}</p>
+          <p className="text-sm font-medium text-muted-foreground">{label}</p>
+          <p className="text-2xl font-bold text-foreground">{value}</p>
         </div>
       </CardContent>
     </Card>

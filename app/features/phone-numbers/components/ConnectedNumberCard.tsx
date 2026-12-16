@@ -1,13 +1,14 @@
 import { CheckCircle, Phone } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
+  Badge,
+  Button,
   Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from '@/components/ui';
 import type { ConnectedPhoneNumber } from '../api';
 
 interface ConnectedNumberCardProps {
@@ -17,32 +18,28 @@ interface ConnectedNumberCardProps {
 
 export function ConnectedNumberCard({ phoneNumber, onDisconnect }: ConnectedNumberCardProps) {
   return (
-    <Card className="border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+    <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-green-100 p-2 dark:bg-green-900/20">
-            <Phone className="h-6 w-6 text-green-600 dark:text-green-400" aria-hidden="true" />
+          <div className="rounded-lg bg-success/10 p-2">
+            <Phone className="h-6 w-6 text-success" aria-hidden="true" />
           </div>
           <div>
-            <CardTitle className="text-xl text-gray-900 dark:text-gray-100">
-              Connected Phone Number
-            </CardTitle>
+            <CardTitle className="text-xl">Connected Phone Number</CardTitle>
             <CardDescription>Active and ready for calls</CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-600 dark:bg-gray-700/50">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/60 p-4">
           <div>
-            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-              {phoneNumber.number}
-            </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">{phoneNumber.name}</p>
+            <p className="text-2xl font-bold text-foreground">{phoneNumber.number}</p>
+            <p className="text-sm text-muted-foreground">{phoneNumber.name}</p>
           </div>
-          <span className="flex items-center gap-2 text-sm font-medium text-green-600 dark:text-green-400">
-            <CheckCircle className="h-5 w-5" aria-hidden="true" />
+          <Badge variant="success">
+            <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
             Connected
-          </span>
+          </Badge>
         </div>
       </CardContent>
       <CardFooter>

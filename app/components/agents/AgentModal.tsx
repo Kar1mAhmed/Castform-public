@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui';
 import type { Agent } from '@/lib/types';
 import { getErrorMessage } from '@/lib/api-client';
 import { agentsApi } from '@/features/agents/api';
@@ -13,7 +21,6 @@ import {
   IdentitySection,
 } from '@/features/agents/components/form/IdentitySection';
 import { TechnicalSection, ToolsSection } from '@/features/agents/components/form/TechnicalSection';
-import { Modal, Spinner } from '@/features/shared/ui';
 
 interface AgentModalProps {
   isOpen: boolean;
@@ -58,40 +65,38 @@ export default function AgentModal({ isOpen, onClose, onAgentSaved, agent }: Age
   };
 
   return (
-    <Modal
-      open={isOpen}
-      onOpenChange={(open) => !open && onClose()}
-      dismissible={!isSaving}
-      size="xl"
-      title={isEditing ? 'Edit Agent' : 'Create New Agent'}
-      footer={
-        <>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !isSaving && onClose()}>
+      <DialogContent size="xl" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{isEditing ? 'Edit Agent' : 'Create New Agent'}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form id={FORM_ID} onSubmit={handleSubmit} className="space-y-6">
+            <IdentitySection values={values} setField={setField} />
+            <BehaviorSection values={values} setField={setField} />
+            <TechnicalSection
+              values={values}
+              setField={setField}
+              setTranscriberProvider={setTranscriberProvider}
+              setModelProvider={setModelProvider}
+            />
+            <ToolsSection values={values} setField={setField} />
+            <ConversationSection values={values} setField={setField} />
+          </form>
+        </DialogBody>
+        <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
             Cancel
           </Button>
-          <Button type="submit" form={FORM_ID} disabled={isSaving}>
-            {isSaving && <Spinner size="sm" label={null} className="mr-2 text-current" />}
+          <Button type="submit" form={FORM_ID} loading={isSaving}>
             {isSaving
               ? `${isEditing ? 'Updating' : 'Creating'} Agent...`
               : isEditing
                 ? 'Save Changes'
                 : 'Create Agent'}
           </Button>
-        </>
-      }
-    >
-      <form id={FORM_ID} onSubmit={handleSubmit} className="space-y-6">
-        <IdentitySection values={values} setField={setField} />
-        <BehaviorSection values={values} setField={setField} />
-        <TechnicalSection
-          values={values}
-          setField={setField}
-          setTranscriberProvider={setTranscriberProvider}
-          setModelProvider={setModelProvider}
-        />
-        <ToolsSection values={values} setField={setField} />
-        <ConversationSection values={values} setField={setField} />
-      </form>
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

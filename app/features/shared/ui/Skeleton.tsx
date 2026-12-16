@@ -1,14 +1,5 @@
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-
-export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn('animate-pulse rounded-md bg-gray-200 dark:bg-gray-700/60', className)}
-      {...props}
-    />
-  );
-}
 
 /** Placeholder rows for a table or list while it loads. */
 export function ListSkeleton({ rows = 5, className }: { rows?: number; className?: string }) {
@@ -37,10 +28,7 @@ export function CardGridSkeleton({ count = 3, className }: { count?: number; cla
       className={cn('grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3', className)}
     >
       {Array.from({ length: count }).map((_, i) => (
-        <div
-          key={i}
-          className="space-y-3 rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800"
-        >
+        <div key={i} className="space-y-3 rounded-xl border bg-card p-6 shadow-xs">
           <Skeleton className="h-5 w-1/2" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-2/3" />

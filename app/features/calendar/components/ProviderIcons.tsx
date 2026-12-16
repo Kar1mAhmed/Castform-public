@@ -1,7 +1,7 @@
 /** Brand marks for the calendar providers (official brand colours). */
 
 export const GoogleIcon = () => (
-  <svg aria-hidden="true" className="w-5 h-5 mr-2" viewBox="0 0 48 48">
+  <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 48 48">
     <path
       fill="#FFC107"
       d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12
@@ -27,7 +27,7 @@ export const GoogleIcon = () => (
 );
 
 export const MicrosoftIcon = () => (
-  <svg aria-hidden="true" className="w-5 h-5 mr-2" viewBox="0 0 23 23">
+  <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 23 23">
     <path fill="#F25022" d="M1 1h10v10H1z" />
     <path fill="#00A4EF" d="M1 12h10v10H1z" />
     <path fill="#7FBA00" d="M12 1h10v10H12z" />

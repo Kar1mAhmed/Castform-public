@@ -2,16 +2,9 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { Button, Field, Input, Label, Textarea } from '@/components/ui';
 import { promptTemplates } from '@/lib/prompt-templates';
-import {
-  Field,
-  FormSection,
-  NativeSelect,
-  TextInput,
-  Textarea,
-  Spinner,
-} from '@/features/shared/ui';
+import { FormSection, NativeSelect } from '@/features/shared/ui';
 import { agentsApi } from '../../api';
 import { PACINGS, TONES } from '../../options';
 import type { AgentFormValues, SetAgentField } from '../../hooks/useAgentForm';
@@ -42,15 +35,10 @@ export function BehaviorSection({ values, setField }: BehaviorSectionProps) {
 
   return (
     <FormSection title="Behavior & Knowledge">
-      <Field
-        id="agent-template"
-        label="Prompt Template (Optional)"
-        hint="Replaces the prompt below."
-      >
+      <Field label="Prompt Template (Optional)" hint="Replaces the prompt below.">
         <NativeSelect
           id="agent-template"
           defaultValue=""
-          aria-describedby="agent-template-hint"
           onChange={(e) => {
             const template = promptTemplates.find((t) => t.id === e.target.value);
             if (template) setField('agentGoal', template.prompt);
@@ -65,7 +53,7 @@ export function BehaviorSection({ values, setField }: BehaviorSectionProps) {
         </NativeSelect>
       </Field>
 
-      <Field id="agent-goal" label="Agent Prompt" required>
+      <Field label="Agent Prompt" required>
         <Textarea
           id="agent-goal"
           value={values.agentGoal}
@@ -76,9 +64,10 @@ export function BehaviorSection({ values, setField }: BehaviorSectionProps) {
         />
       </Field>
 
-      <Field id="agent-website" label="Website for Knowledge (Optional)">
+      <div className="space-y-2">
+        <Label htmlFor="agent-website">Website for Knowledge (Optional)</Label>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <TextInput
+          <Input
             type="url"
             id="agent-website"
             value={values.websiteUrl}
@@ -89,26 +78,26 @@ export function BehaviorSection({ values, setField }: BehaviorSectionProps) {
             type="button"
             variant="secondary"
             onClick={handleSummarize}
-            disabled={isSummarizing || !values.websiteUrl}
+            disabled={!values.websiteUrl}
+            loading={isSummarizing}
             className="whitespace-nowrap"
           >
-            {isSummarizing && <Spinner size="sm" label={null} className="mr-2 text-current" />}
             {isSummarizing ? 'Summarizing...' : 'Get Summary'}
           </Button>
         </div>
-      </Field>
+      </div>
 
       {values.websiteSummary && (
         <div
           aria-live="polite"
-          className="rounded-md border border-gray-200 bg-white p-3 text-sm text-gray-600 dark:border-gray-600 dark:bg-gray-700/50 dark:text-gray-300"
+          className="rounded-md border bg-card p-3 text-sm text-muted-foreground"
         >
           {values.websiteSummary}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Field id="agent-tone" label="Tone">
+        <Field label="Tone">
           <NativeSelect
             id="agent-tone"
             value={values.tone}
@@ -119,7 +108,7 @@ export function BehaviorSection({ values, setField }: BehaviorSectionProps) {
             ))}
           </NativeSelect>
         </Field>
-        <Field id="agent-pacing" label="Pacing">
+        <Field label="Pacing">
           <NativeSelect
             id="agent-pacing"
             value={values.pacing}

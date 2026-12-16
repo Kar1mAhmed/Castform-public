@@ -2,17 +2,17 @@
 
 import { useState } from 'react';
 import { Settings } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
+  Button,
   Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Field, Spinner } from '@/features/shared/ui';
+  Field,
+  Input,
+} from '@/components/ui';
 import type { ConnectPhoneNumberInput } from '../api';
 import { TwilioInstructions } from './TwilioInstructions';
 
@@ -39,16 +39,14 @@ export function ConnectNumberForm({ onConnect, isSubmitting }: ConnectNumberForm
   };
 
   return (
-    <Card className="mx-auto max-w-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+    <Card className="mx-auto max-w-2xl">
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-primary/10 p-2">
+          <div className="rounded-lg bg-primary-soft p-2">
             <Settings className="h-6 w-6 text-primary" aria-hidden="true" />
           </div>
           <div>
-            <CardTitle className="text-xl text-gray-900 dark:text-gray-100">
-              Connect Your Phone Number
-            </CardTitle>
+            <CardTitle className="text-xl">Connect Your Phone Number</CardTitle>
             <CardDescription>
               Provide your Twilio credentials to connect your existing phone number
             </CardDescription>
@@ -60,7 +58,7 @@ export function ConnectNumberForm({ onConnect, isSubmitting }: ConnectNumberForm
           <TwilioInstructions />
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field id="phone-name" label="Friendly Name" required>
+            <Field label="Friendly Name" required>
               <Input
                 id="phone-name"
                 value={values.name}
@@ -69,25 +67,19 @@ export function ConnectNumberForm({ onConnect, isSubmitting }: ConnectNumberForm
                 required
               />
             </Field>
-            <Field
-              id="phone-number"
-              label="Phone Number"
-              hint="E.164 format, e.g. +15551234567"
-              required
-            >
+            <Field label="Phone Number" hint="E.164 format, e.g. +15551234567" required>
               <Input
                 id="phone-number"
                 type="tel"
                 value={values.number}
                 onChange={set('number')}
                 placeholder="+15551234567"
-                aria-describedby="phone-number-hint"
                 required
               />
             </Field>
           </div>
 
-          <Field id="twilio-sid" label="Twilio Account SID" required>
+          <Field label="Twilio Account SID" required>
             <Input
               id="twilio-sid"
               value={values.twilioAccountSid}
@@ -98,7 +90,7 @@ export function ConnectNumberForm({ onConnect, isSubmitting }: ConnectNumberForm
             />
           </Field>
 
-          <Field id="twilio-token" label="Twilio Auth Token" required>
+          <Field label="Twilio Auth Token" required>
             <Input
               id="twilio-token"
               type="password"
@@ -111,8 +103,7 @@ export function ConnectNumberForm({ onConnect, isSubmitting }: ConnectNumberForm
           </Field>
         </CardContent>
         <CardFooter>
-          <Button type="submit" disabled={isSubmitting} className="w-full">
-            {isSubmitting && <Spinner size="sm" label={null} className="mr-2 text-current" />}
+          <Button type="submit" loading={isSubmitting} className="w-full">
             {isSubmitting ? 'Connecting...' : 'Connect Number'}
           </Button>
         </CardFooter>

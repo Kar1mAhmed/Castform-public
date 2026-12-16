@@ -9,7 +9,7 @@
 
 .PhoneInputCountry {
   background-color: transparent;
-  border-right: 1px solid var(--border-color, #d1d5db);
+  border-right: 1px solid hsl(var(--border));
   padding-right: 0.5rem;
   margin-right: 0.5rem;
 }
