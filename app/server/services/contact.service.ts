@@ -113,8 +113,10 @@ function prepareImportRow(row: BulkImportInput['contacts'][number]): NewContact 
 }
 
 /**
- * Imports contacts into a list: validates and normalises each row, reports
- * the rows it skips, and inserts the rest in one atomic batch.
+ * Imports contacts into a list: validates and normalises each row, skips
+ * phone numbers that are already in the list or repeated in the file,
+ * reports
+ * every skipped row, and inserts the rest in one atomic batch.
  */
 export async function bulkImportContacts(accountId: string, input: BulkImportInput): Promise<BulkImportResult> {
   await assertCanCreateContacts(accountId);
@@ -122,11 +124,19 @@ export async function bulkImportContacts(accountId: string, input: BulkImportInp
 
   const toInsert: NewContact[] = [];
   const ignoredContacts: IgnoredContact[] = [];
+  // Phone numbers already in the list or earlier in this import.
+  const seenPhones = await contactRepo.phoneNumbersInList(input.list_id);
 
   for (const row of input.contacts) {
     const prepared = prepareImportRow(row);
-    if ('reason' in prepared) ignoredContacts.push(prepared);
-    else toInsert.push(prepared);
+    if ('reason' in prepared) {
+      ignoredContacts.push(prepared);
+    } else if (seenPhones.has(prepared.phone_number)) {
+      ignoredContacts.push({ name: row.name, reason: 'Duplicate phone number' });
+    } else {
+      seenPhones.add(prepared.phone_number);
+      toInsert.push(prepared);
+    }
   }
 
   const errors: string[] = [];
