@@ -28,7 +28,10 @@ VAPI_SECRET=
 GEMINI_API_KEY=
 
 # ---- Transactional email via Resend (optional) ----------------------
+# Without RESEND_API_KEY emails are only logged, not sent.
 RESEND_API_KEY=
+# Sender address on a domain verified in Resend, e.g. Castform <noreply@example.com>
+EMAIL_FROM=
 
 # ---- Billing via Stripe (optional; use test-mode keys) --------------
 STRIPE_SECRET_KEY=

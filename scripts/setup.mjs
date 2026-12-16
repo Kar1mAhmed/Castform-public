@@ -37,6 +37,7 @@ const FEATURES = [
   ['Google sign-in & Calendar booking', ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET']],
   ['Voice agents, calls & phone numbers (Vapi)', ['VAPI_PRIVATE_KEY']],
   ['Website summaries (Gemini)', ['GEMINI_API_KEY']],
+  ['Transactional email (Resend)', ['RESEND_API_KEY', 'EMAIL_FROM']],
   ['Billing (Stripe)', ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET']],
   ['Admin page (/admin)', ['ADMIN_USERNAME', 'ADMIN_PASSWORD']],
 ];

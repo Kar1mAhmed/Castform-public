@@ -58,6 +58,8 @@ npx wrangler pages secret put GOOGLE_CLIENT_SECRET
 npx wrangler pages secret put VAPI_PRIVATE_KEY
 npx wrangler pages secret put VAPI_SECRET
 npx wrangler pages secret put GEMINI_API_KEY
+npx wrangler pages secret put RESEND_API_KEY
+npx wrangler pages secret put EMAIL_FROM
 npx wrangler pages secret put STRIPE_SECRET_KEY
 npx wrangler pages secret put STRIPE_WEBHOOK_SECRET
 # ...and the STRIPE_*_PRODUCT_ID / STRIPE_*_PRICE_ID values, ADMIN_USERNAME, ADMIN_PASSWORD

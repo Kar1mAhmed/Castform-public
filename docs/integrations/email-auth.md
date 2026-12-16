@@ -3,7 +3,7 @@
 Castform supports two sign-in methods, both through Auth.js v5
 (`app/lib/auth.ts`, JWT sessions): Google (see [google.md](google.md)) and
 username + password, described here. This page also covers the state of
-transactional email.
+transactional email (Resend).
 
 ## Username and password
 
@@ -22,35 +22,33 @@ accounts cannot sign in with the credentials provider.
 No extra configuration is needed beyond `AUTH_SECRET` and the URL variables
 in [configuration.md](../configuration.md).
 
-## Email verification and password reset (not implemented)
+## Email verification and password reset (not available)
 
-Parts of these flows exist but they are not wired together:
-
-- `app/lib/email.ts` has `sendVerificationEmail()` and
-  `sendPasswordResetEmail()` templates with links to `/verify-email` and
-  `/reset-password` (built from `NEXTAUTH_URL`).
-- The `/verify-email` and `/reset-password` pages exist and call
-  `/api/auth/verify-email` and `/api/auth/reset-password`, but those routes do
-  not exist, and nothing calls the send functions.
-- Sign-up does not require email verification.
-
-Treat these as unfinished; the pages currently fail.
+There are no backend routes for email verification or password reset; the
+feature was removed. Sign-up does not require a verified email, and users
+cannot reset a forgotten password themselves. Leftovers of the old flow
+(the `/verify-email` and `/reset-password` pages and the email templates)
+do not work and should not be linked to.
 
 ## Sending email with Resend
 
-`sendEmail()` in `app/lib/email.ts` does not send anything yet: in development
-it logs the recipient and subject to the terminal, and elsewhere it logs
-"Email sending simulated". A commented-out Resend implementation is in the
-same function.
+Transactional email goes through `sendEmail()` in
+`app/server/integrations/resend.ts`, which calls the
+[Resend API](https://resend.com/docs/api-reference).
 
-To finish the integration:
+- **Without `RESEND_API_KEY`** emails are only logged, not sent, and the
+  call reports success so flows keep working in development.
+- **With `RESEND_API_KEY`** emails are sent from `EMAIL_FROM`.
+
+Setup:
 
 1. Create an account at [resend.com](https://resend.com) and verify a sending
-   domain.
+   domain (Domains → Add domain, then add the DNS records it shows).
 2. Create an API key and set `RESEND_API_KEY`.
-3. Implement the Resend client in `app/server/integrations/` (the planned
-   home for it), call `POST https://api.resend.com/emails` with a `from`
-   address on your verified domain, and make `sendEmail()` use it.
+3. Set `EMAIL_FROM` to an address on that domain, for example
+   `Castform <noreply@your-domain>`. If it is unset, a built-in default
+   sender is used, which Resend will reject unless that domain is verified in
+   your account.
 
 Team invitations do not send email at present: invited users see the
 invitation in the app (`Team` / `PendingInvitations` tables).

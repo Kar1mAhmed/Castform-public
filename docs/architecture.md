@@ -128,7 +128,8 @@ two providers:
 - **Google** OAuth. On first sign-in the user row is created from the Google
   profile.
 - **Credentials**: username and password. Passwords are hashed with PBKDF2
-  (100,000 iterations, Web Crypto) in `app/lib/password.ts`. Sign-up is
+  (100,000 iterations, Web Crypto) in `app/server/auth/password.ts` (formerly
+  `app/lib/password.ts`). Sign-up is
   `POST /api/auth/signup`.
 
 The session callback reloads the user from D1 on every request, so changes to
@@ -156,7 +157,7 @@ calendar) belong to an *account*, identified by the owner's user ID.
 | Stripe | Plan subscriptions, Customer Portal, usage billing, webhooks | `/api/billing/*`, `/api/webhooks/stripe` |
 | Google | Sign-in, Calendar connection and booking | Auth.js, `app/actions/calendar.ts`, `/api/oauth/google/callback`, `app/lib/calendar/` |
 | Gemini | Summarising an agent's website | `/api/summarize` |
-| Resend | Transactional email (not wired yet) | `app/lib/email.ts` |
+| Resend | Transactional email (logged only when no API key is set) | `app/server/integrations/resend.ts` |
 
 Details: [integrations/](README.md#integrations).
 

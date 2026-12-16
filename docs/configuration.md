@@ -61,7 +61,8 @@ affected requests fail with an error.
 
 | Variable | Purpose | Where to get it |
 | --- | --- | --- |
-| `RESEND_API_KEY` | Reserved for transactional email. The current `sendEmail()` in `app/lib/email.ts` only logs; see [integrations/email-auth.md](integrations/email-auth.md). | [resend.com](https://resend.com) → API Keys. |
+| `RESEND_API_KEY` | Sends transactional email through Resend (`app/server/integrations/resend.ts`). Without it, emails are only logged, not sent. See [integrations/email-auth.md](integrations/email-auth.md). | [resend.com](https://resend.com) → API Keys. |
+| `EMAIL_FROM` | Optional sender address, e.g. `Castform <noreply@your-domain>`. Must be on a domain verified in Resend. Defaults to a built-in Castform address that will not be verified in your Resend account, so set it whenever `RESEND_API_KEY` is set. | Your verified domain in Resend → Domains. |
 
 ### Stripe (billing)
 
