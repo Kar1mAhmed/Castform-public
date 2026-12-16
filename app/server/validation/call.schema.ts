@@ -29,10 +29,13 @@ export const batchCallSchema = z.object({
     .max(MAX_BATCH_CONTACTS, `Maximum ${MAX_BATCH_CONTACTS} contacts allowed per batch call`),
 });
 
+export const MAX_CALLS_PAGE_SIZE = 200;
+
 export const listCallsQuerySchema = z.object({
   contactId: z.string().optional(),
-  limit: z.coerce.number().int().min(0).default(50),
-  offset: z.coerce.number().int().min(0).default(0),
+  // Out-of-range or non-numeric values fall back to the defaults rather than failing.
+  limit: z.coerce.number().int().min(1).max(MAX_CALLS_PAGE_SIZE).catch(50),
+  offset: z.coerce.number().int().min(0).catch(0),
 });
 
 export type CallContactInput = z.infer<typeof callContactSchema>;
