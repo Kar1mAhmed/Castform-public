@@ -19,7 +19,7 @@ charges for call costs. Use **test mode** keys for development.
   `POST /api/billing/subscribe`; both return a Stripe Checkout URL.
 - **Managing.** `POST /api/billing/manage` returns a Customer Portal URL.
 - **Usage.** Each finished call stores its Vapi `cost`. After every
-  `end-of-call-report`, `checkAndChargeUsage()` in `app/lib/billing.ts`
+  `end-of-call-report`, `checkAndChargeUsage()` in `app/server/services/billing.service.ts`
   creates a usage invoice when unbilled usage reaches
   `USAGE_THRESHOLD_CENTS`. `POST /api/billing/process-monthly` invoices all
   remaining unbilled usage; nothing schedules it, so it must be triggered

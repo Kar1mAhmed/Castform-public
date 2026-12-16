@@ -6,7 +6,6 @@ import PlanSelector from './PlanSelector';
 import { getErrorMessage } from '@/lib/api-client';
 import { billingApi } from '@/features/billing/api';
 import { redirectTo, useBillingDashboard, usePlans } from '@/features/billing/hooks/useBilling';
-import { BillingTabs, TabPanel } from '@/features/billing/components/BillingTabs';
 import { PlanOverviewCard } from '@/features/billing/components/PlanOverviewCard';
 import {
   BillingAlerts,
@@ -14,6 +13,7 @@ import {
   UsageOverview,
 } from '@/features/billing/components/UsageOverview';
 import { InvoicesList } from '@/features/billing/components/InvoicesList';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
 import { ErrorState, LoadingBlock } from '@/features/shared/ui';
 
 const TABS = [
@@ -81,10 +81,10 @@ export default function BillingDashboard() {
     return (
       <div className="space-y-6">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+          <h2 className="mb-2 text-2xl font-bold tracking-tight text-foreground">
             Choose Your Plan
           </h2>
-          <p className="mb-8 text-gray-600 dark:text-gray-400">
+          <p className="mb-8 text-muted-foreground">
             Select the plan that best fits your needs. You can upgrade or downgrade at any time.
           </p>
         </div>
@@ -102,29 +102,35 @@ export default function BillingDashboard() {
         onManage={handleManageSubscription}
       />
 
-      <BillingTabs tabs={TABS} active={activeTab} onChange={setActiveTab} idPrefix="billing" />
+      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as TabId)}>
+        <TabsList aria-label="Billing sections" className="max-w-full overflow-x-auto">
+          {TABS.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id}>
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      <TabPanel idPrefix="billing" id={activeTab}>
-        {activeTab === 'overview' && (
-          <>
-            <UsageOverview data={data} />
-            <BillingAlerts data={data} />
-          </>
-        )}
-        {activeTab === 'plans' && (
-          <>
-            <div>
-              <h3 className="mb-2 text-lg font-semibold">Choose Your Plan</h3>
-              <p className="text-gray-600 dark:text-gray-400">
-                Select the plan that best fits your needs. You can upgrade or downgrade at any time.
-              </p>
-            </div>
-            {planSelector}
-          </>
-        )}
-        {activeTab === 'usage' && <UsageDetails data={data} />}
-        {activeTab === 'invoices' && <InvoicesList invoices={data.recentInvoices} />}
-      </TabPanel>
+        <TabsContent value="overview" className="space-y-6">
+          <UsageOverview data={data} />
+          <BillingAlerts data={data} />
+        </TabsContent>
+        <TabsContent value="plans" className="space-y-6">
+          <div>
+            <h3 className="mb-2 text-lg font-semibold">Choose Your Plan</h3>
+            <p className="text-muted-foreground">
+              Select the plan that best fits your needs. You can upgrade or downgrade at any time.
+            </p>
+          </div>
+          {planSelector}
+        </TabsContent>
+        <TabsContent value="usage">
+          <UsageDetails data={data} />
+        </TabsContent>
+        <TabsContent value="invoices">
+          <InvoicesList invoices={data.recentInvoices} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

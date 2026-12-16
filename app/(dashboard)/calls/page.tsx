@@ -2,14 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import { Phone, RotateCw, Search } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button, EmptyState, Input, PageHeader, Skeleton } from '@/components/ui';
 import type { CallWithDetails } from '@/features/calls/api';
 import { useCalls } from '@/features/calls/hooks/useCalls';
 import { CallStats } from '@/features/calls/components/CallStats';
 import { CallsTable } from '@/features/calls/components/CallsTable';
 import { TranscriptDialog } from '@/features/calls/components/TranscriptDialog';
-import { EmptyState, ErrorState, ListSkeleton, PageHeader, Skeleton } from '@/features/shared/ui';
+import { ErrorState, ListSkeleton } from '@/features/shared/ui';
 
 function matchesSearch(call: CallWithDetails, term: string) {
   const search = term.toLowerCase();
@@ -29,7 +28,7 @@ export default function CallsPage() {
   );
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-6">
       <PageHeader title="Call History" description="View all your call records and details" />
 
       <div className="flex items-center gap-3">
@@ -38,7 +37,7 @@ export default function CallsPage() {
             Search calls
           </label>
           <Search
-            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <Input
@@ -51,10 +50,7 @@ export default function CallsPage() {
           />
         </div>
         <Button onClick={() => void reload()} variant="outline" disabled={isLoading}>
-          <RotateCw
-            className={`h-4 w-4 sm:mr-2 ${isLoading ? 'animate-spin' : ''}`}
-            aria-hidden="true"
-          />
+          <RotateCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span className="hidden sm:inline">Refresh</span>
           <span className="sr-only sm:hidden">Refresh calls</span>
         </Button>
@@ -63,26 +59,29 @@ export default function CallsPage() {
       {isLoading ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-24" />
+            <Skeleton key={i} className="h-24 rounded-xl" />
           ))}
         </div>
       ) : (
         !error && <CallStats calls={calls} />
       )}
 
-      <section
-        aria-label="Calls"
-        className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800"
-      >
+      <section aria-label="Calls" className="overflow-hidden rounded-xl border bg-card shadow-xs">
         {isLoading ? (
           <ListSkeleton rows={6} />
         ) : error ? (
-          <ErrorState title="Couldn't load your calls" message={error} onRetry={reload} />
+          <ErrorState
+            title="Couldn't load your calls"
+            message={error}
+            onRetry={reload}
+            className="m-4"
+          />
         ) : filteredCalls.length > 0 ? (
           <CallsTable calls={filteredCalls} onViewTranscript={setTranscriptCall} />
         ) : (
           <EmptyState
             icon={Phone}
+            className="m-4"
             title="No calls found"
             description={
               searchTerm

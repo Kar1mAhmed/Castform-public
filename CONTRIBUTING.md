@@ -75,14 +75,10 @@ The backend is layered; dependencies only point downward. Details in
 | Request body schemas                             | `app/server/validation/<domain>.schema.ts`          | zod.                                                                                                                                                                                           |
 | Env vars and bindings                            | `app/server/env.ts`                                 | The only place that calls `getRequestContext()`.                                                                                                                                               |
 | A reusable UI primitive                          | `app/components/ui/`                                | Radix + Tailwind + `cva`; no data fetching.                                                                                                                                                    |
-| A feature component                              | `app/components/<feature>/`                         | Uses `ui/` primitives and the feature's hooks.                                                                                                                                                 |
-| Client data fetching                             | the feature's typed API module and hooks            | Go through `apiClient()` so the `x-active-context` header is sent.                                                                                                                             |
+| A feature component                              | `app/features/<feature>/components/`               | Uses `ui/` primitives and the feature's hooks.                                                                                                                                                 |
+| Client data fetching                             | `app/features/<feature>/api.ts` and `hooks/`       | Go through `apiClient()` so the `x-active-context` header is sent.                                                                                                                             |
 | A page                                           | `app/(dashboard)/<page>/page.tsx`                   | Compose feature components; keep logic in hooks.                                                                                                                                               |
 | A schema change                                  | `migrations/NNN_description.sql`                    | Created with `npx wrangler d1 migrations create castform-voice <name>`.                                                                                                                        |
-
-Legacy code in `app/lib/` and fat route handlers is being migrated to this
-structure. When you touch it, move it toward the layout above rather than
-adding to it.
 
 ### Other conventions
 

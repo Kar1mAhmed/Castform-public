@@ -1,15 +1,15 @@
-import { StatusPill, type StatusTone } from '@/features/shared/ui';
+import { Badge, type BadgeProps } from '@/components/ui';
 
-const TONES: Record<string, StatusTone> = {
+const VARIANTS: Record<string, BadgeProps['variant']> = {
   completed: 'success',
   'in-progress': 'info',
-  'customer-busy': 'danger',
+  'customer-busy': 'destructive',
 };
 
 export function CallStatusBadge({ status }: { status?: string }) {
   return (
-    <StatusPill tone={(status && TONES[status]) || 'neutral'}>
+    <Badge variant={(status && VARIANTS[status]) || 'secondary'}>
       {status === 'customer-busy' ? 'Customer Busy' : status || 'Unknown'}
-    </StatusPill>
+    </Badge>
   );
 }

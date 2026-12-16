@@ -6,7 +6,7 @@ import { Mail } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Skeleton } from '@/components/ui/skeleton';
-import { SUBSCRIPTION_PLANS } from '@/lib/plans';
+import { getPlanFeatures, SUBSCRIPTION_PLANS } from '@/lib/plans';
 import { CheckoutPanel } from './_components/CheckoutPanel';
 import { OnboardingHeader } from './_components/OnboardingHeader';
 import { PlanPicker } from './_components/PlanPicker';
@@ -128,7 +128,7 @@ export default function OnboardingBillingPage() {
     }
   };
 
-  const plan = selectedPlan ? SUBSCRIPTION_PLANS[selectedPlan] : null;
+  const plan = selectedPlan ? getPlanFeatures(selectedPlan) : null;
 
   return (
     <div className="min-h-dvh bg-background">

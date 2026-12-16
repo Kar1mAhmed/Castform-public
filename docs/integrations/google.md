@@ -2,7 +2,7 @@
 
 One Google OAuth client serves two features:
 
-- **Sign in with Google** through Auth.js (`app/lib/auth.ts`).
+- **Sign in with Google** through Auth.js (`app/server/auth/`).
 - **Google Calendar connection**, a separate OAuth flow that lets agents book
   meetings during calls.
 
@@ -51,7 +51,7 @@ action `connectGoogleCalendar()` in `app/actions/calendar.ts`:
 2. Google redirects to `/api/oauth/google/callback`, which exchanges the code
    for tokens.
 3. Tokens are encrypted with AES-256-GCM using `ENCRYPTION_KEY`
-   (`app/lib/calendar/helpers.ts`) and stored in the `Calendar` table, one
+   (`app/server/crypto.ts`) and stored in the `Calendar` table, one
    connection per account.
 4. When an agent's `book_meeting` tool is called, `/api/book-meeting` loads
    and decrypts the tokens, refreshes the access token if needed, and creates

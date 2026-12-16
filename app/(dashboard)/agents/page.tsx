@@ -3,19 +3,13 @@
 import { useState } from 'react';
 import { Bot, PlusCircle } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { Button, ConfirmDialog, EmptyState, PageHeader } from '@/components/ui';
 import AgentModal from '@/components/agents/AgentModal';
 import type { Agent } from '@/lib/types';
 import { getErrorMessage } from '@/lib/api-client';
 import { useAgents } from '@/features/agents/hooks/useAgents';
 import { AgentCard } from '@/features/agents/components/AgentCard';
-import {
-  CardGridSkeleton,
-  ConfirmDialog,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-} from '@/features/shared/ui';
+import { CardGridSkeleton, ErrorState } from '@/features/shared/ui';
 
 export default function AgentsPage() {
   const { agents, isLoading, error, reload, upsertAgent, deleteAgent } = useAgents();
@@ -55,13 +49,13 @@ export default function AgentsPage() {
 
   const createButton = (
     <Button onClick={openCreate}>
-      <PlusCircle className="mr-2 h-5 w-5" aria-hidden="true" />
+      <PlusCircle className="h-4 w-4" aria-hidden="true" />
       Create New Agent
     </Button>
   );
 
   return (
-    <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+    <div className="space-y-6">
       <PageHeader
         title="Your AI Agents"
         description="Create and configure the voice agents that place and answer your calls."
@@ -78,7 +72,6 @@ export default function AgentsPage() {
           title="Your agent roster is empty"
           description='Click "Create New Agent" to assemble your first AI assistant.'
           action={createButton}
-          className="rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700"
         />
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">

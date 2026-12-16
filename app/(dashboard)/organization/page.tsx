@@ -2,24 +2,32 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Alert,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  ConfirmDialog,
+  PageHeader,
+} from '@/components/ui';
 import { getErrorMessage } from '@/lib/api-client';
 import { useOrganizationBranding } from '@/features/organization/hooks/useOrganizationBranding';
 import { CurrentLogo } from '@/features/organization/components/CurrentLogo';
 import { LogoUploader } from '@/features/organization/components/LogoUploader';
-import { ConfirmDialog, ErrorState, LoadingBlock, PageHeader } from '@/features/shared/ui';
+import { ErrorState, LoadingBlock } from '@/features/shared/ui';
 
 function LogoGuidelines() {
   return (
-    <div className="rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
-      <h3 className="mb-2 text-sm font-medium text-blue-900 dark:text-blue-200">Logo Guidelines</h3>
-      <ul className="list-inside list-disc space-y-1 text-xs text-blue-800 dark:text-blue-300">
+    <Alert variant="info" title="Logo Guidelines">
+      <ul className="list-inside list-disc space-y-1 text-xs">
         <li>Use a square or rectangular logo for best results</li>
         <li>Recommended size: 120x28 pixels or similar aspect ratio</li>
         <li>Use a transparent background (PNG) for best integration</li>
         <li>Ensure good contrast for both light and dark themes</li>
       </ul>
-    </div>
+    </Alert>
   );
 }
 
@@ -60,10 +68,10 @@ export default function OrganizationPage() {
         description="Manage your organization branding and settings"
       />
 
-      <Card className="border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-xl text-gray-900 dark:text-white">Organization Logo</CardTitle>
-          <CardDescription className="text-gray-600 dark:text-gray-400">
+          <CardTitle className="text-xl">Organization Logo</CardTitle>
+          <CardDescription>
             Upload a custom logo to replace the default Castform logo in your dashboard navigation.
           </CardDescription>
         </CardHeader>

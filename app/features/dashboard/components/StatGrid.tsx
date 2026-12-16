@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/features/shared/ui';
+import { Card, CardContent, CardHeader, CardTitle, Skeleton } from '@/components/ui';
+import { cn } from '@/lib/utils';
 
 export interface Stat {
   name: string;
@@ -26,8 +26,11 @@ export function StatGrid({ stats, isLoading }: { stats: Stat[]; isLoading: boole
         : stats.map(({ name, value, icon: Icon, iconClassName }) => (
             <Card key={name}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{name}</CardTitle>
-                <Icon className={iconClassName ?? 'h-6 w-6 text-gray-500'} aria-hidden="true" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">{name}</CardTitle>
+                <Icon
+                  className={cn('h-5 w-5', iconClassName ?? 'text-muted-foreground')}
+                  aria-hidden="true"
+                />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{value}</div>

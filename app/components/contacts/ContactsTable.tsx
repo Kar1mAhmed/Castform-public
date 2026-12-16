@@ -2,10 +2,19 @@
 
 import { useEffect, useRef } from 'react';
 import { History, Pencil, Phone, Trash2, Users } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import {
+  Button,
+  EmptyState,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui';
 import type { Contact, ContactList } from '@/lib/types';
 import { ContactsToolbar } from '@/features/contacts/components/ContactsToolbar';
-import { EmptyState, ErrorState, ListSkeleton } from '@/features/shared/ui';
+import { ErrorState, ListSkeleton } from '@/features/shared/ui';
 
 interface ContactsTableProps {
   selectedList: ContactList;
@@ -33,9 +42,8 @@ const truncate = (text: string | null | undefined, maxLength: number) => {
   return text.length <= maxLength ? text : `${text.slice(0, maxLength)}...`;
 };
 
-const th =
-  'px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300';
-const td = 'whitespace-nowrap px-4 py-4 text-sm text-gray-500 dark:text-gray-400';
+const checkbox = 'h-4 w-4 rounded border-input accent-primary';
+const muted = 'whitespace-nowrap text-muted-foreground';
 
 export default function ContactsTable({
   selectedList,
@@ -69,7 +77,7 @@ export default function ContactsTable({
   }, [selectedContacts, filteredContacts.length]);
 
   return (
-    <div className="flex h-full flex-col rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+    <div className="flex h-full flex-col rounded-xl border bg-card shadow-xs">
       <ContactsToolbar
         list={selectedList}
         contactCount={filteredContacts.length}
@@ -82,76 +90,81 @@ export default function ContactsTable({
         onBatchDelete={() => onBatchDelete(selectedContacts)}
       />
 
-      <div className="overflow-auto border-t border-gray-200 dark:border-gray-700">
+      <div className="overflow-auto border-t">
         {isLoading ? (
           <ListSkeleton rows={5} />
         ) : error ? (
-          <ErrorState title="Couldn't load contacts" message={error} onRetry={onRetry} />
+          <ErrorState
+            title="Couldn't load contacts"
+            message={error}
+            onRetry={onRetry}
+            className="m-4"
+          />
         ) : filteredContacts.length === 0 ? (
           <EmptyState
             icon={Users}
+            className="m-4"
             title="No contacts found"
             description={
               searchTerm ? 'Try adjusting your search terms' : 'Get started by adding a contact'
             }
           />
         ) : (
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead className="sticky top-0 bg-gray-50 dark:bg-gray-700">
-              <tr>
-                <th scope="col" className="w-12 p-4">
+          <Table bare>
+            <TableHeader className="sticky top-0 bg-muted">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-12 px-4">
                   <input
                     ref={selectAllRef}
                     id="contacts-select-all"
                     type="checkbox"
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    className={checkbox}
                     onChange={(e) => onSelectAll(e.target.checked)}
                     checked={allSelected}
                     aria-label="Select all contacts"
                   />
-                </th>
-                <th scope="col" className={th}>
-                  Name
-                </th>
-                <th scope="col" className={th}>
-                  Phone Number
-                </th>
-                <th scope="col" className={`${th} hidden md:table-cell`}>
-                  Email
-                </th>
-                <th scope="col" className={`${th} hidden lg:table-cell`}>
-                  Info
-                </th>
-                <th scope="col" className="px-4 py-3">
+                </TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Phone Number</TableHead>
+                <TableHead className="hidden md:table-cell">Email</TableHead>
+                <TableHead className="hidden lg:table-cell">Info</TableHead>
+                <TableHead>
                   <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {filteredContacts.map((contact) => (
-                <tr key={contact.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                  <td className="p-4">
+                <TableRow
+                  key={contact.id}
+                  data-state={selectedContacts.includes(contact.id) ? 'selected' : undefined}
+                >
+                  <TableCell>
                     <input
                       type="checkbox"
-                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                      className={checkbox}
                       checked={selectedContacts.includes(contact.id)}
                       onChange={(e) => onSelectContact(contact.id, e.target.checked)}
                       aria-label={`Select ${contact.name}`}
                     />
-                  </td>
-                  <td className={`${td} font-medium text-gray-900 dark:text-white`}>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap font-medium text-foreground">
                     {contact.name}
-                  </td>
-                  <td className={td}>{contact.phone_number}</td>
-                  <td className={`${td} hidden md:table-cell`}>{truncate(contact.email, 25)}</td>
-                  <td className={`${td} hidden lg:table-cell`}>{truncate(contact.info, 30)}</td>
-                  <td className={`${td} text-right`}>
+                  </TableCell>
+                  <TableCell className={muted}>{contact.phone_number}</TableCell>
+                  <TableCell className={`${muted} hidden md:table-cell`}>
+                    {truncate(contact.email, 25)}
+                  </TableCell>
+                  <TableCell className={`${muted} hidden lg:table-cell`}>
+                    {truncate(contact.info, 30)}
+                  </TableCell>
+                  <TableCell className="py-2 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button
                         onClick={() => onCallContact(contact)}
                         variant="ghost"
                         size="icon"
-                        className="text-green-500 hover:text-green-600"
+                        className="text-success hover:bg-success/10 hover:text-success"
                         aria-label={`Call ${contact.name}`}
                         title="Call"
                       >
@@ -179,18 +192,18 @@ export default function ContactsTable({
                         onClick={() => onDeleteContact(contact)}
                         variant="ghost"
                         size="icon"
-                        className="text-red-400 hover:text-red-600"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         aria-label={`Delete ${contact.name}`}
                         title="Delete"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </div>
     </div>

@@ -11,7 +11,8 @@ import { AccessibleAccountsCard } from '@/features/team/components/AccessibleAcc
 import { ReceivedInvitationsCard } from '@/features/team/components/ReceivedInvitationsCard';
 import { InviteMemberCard } from '@/features/team/components/InviteMemberCard';
 import { TeamMembersCard } from '@/features/team/components/TeamMembersCard';
-import { ConfirmDialog, ErrorState, PageHeader, Skeleton } from '@/features/shared/ui';
+import { ConfirmDialog, PageHeader, Skeleton } from '@/components/ui';
+import { ErrorState } from '@/features/shared/ui';
 
 export default function TeamsPage() {
   const { members, invitations, accounts, isLoading, error, reload } = useTeam();
@@ -74,13 +75,13 @@ export default function TeamsPage() {
   const isFirstLoad = isLoading && members.length === 0 && accounts.length === 0;
 
   return (
-    <div className="container mx-auto space-y-6 p-4 sm:p-6">
+    <div className="space-y-6">
       <PageHeader title="Teams" description="Manage your team members and invitations" />
 
       {isFirstLoad ? (
         <div className="grid gap-6 md:grid-cols-2" role="status" aria-label="Loading team data">
-          <Skeleton className="h-56" />
-          <Skeleton className="h-56" />
+          <Skeleton className="h-56 rounded-xl" />
+          <Skeleton className="h-56 rounded-xl" />
         </div>
       ) : error ? (
         <ErrorState title="Couldn't load team data" message={error} onRetry={reload} />

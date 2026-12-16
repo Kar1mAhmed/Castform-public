@@ -3,16 +3,24 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  ConfirmDialog,
+  Input,
+  PageHeader,
+} from '@/components/ui';
 import { getErrorMessage } from '@/lib/api-client';
 import type { AdminUser } from '@/features/admin/api';
 import { useAdminSession } from '@/features/admin/hooks/useAdminSession';
 import { AdminLogin } from '@/features/admin/components/AdminLogin';
 import { AdminStatsGrid } from '@/features/admin/components/AdminStatsGrid';
 import { AdminUsersTable } from '@/features/admin/components/AdminUsersTable';
-import { ConfirmDialog, LoadingBlock, PageHeader } from '@/features/shared/ui';
+import { LoadingBlock } from '@/features/shared/ui';
 
 function matchesSearch(user: AdminUser, term: string) {
   const search = term.toLowerCase();
@@ -53,8 +61,8 @@ export default function AdminPage() {
     content = <AdminLogin onLogin={session.login} />;
   } else {
     content = (
-      <div className="min-h-screen bg-gray-100 p-4 sm:p-6 dark:bg-gray-900">
-        <div className="mx-auto max-w-7xl space-y-8">
+      <div className="min-h-screen bg-background px-4 py-6 sm:px-6 md:px-8 md:py-8">
+        <div className="mx-auto max-w-7xl space-y-6">
           <PageHeader
             title="Admin Dashboard"
             description="Manage users and monitor platform statistics"
@@ -72,7 +80,7 @@ export default function AdminPage() {
               Search users
             </label>
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <Input
@@ -85,16 +93,12 @@ export default function AdminPage() {
             />
           </div>
 
-          <Card className="border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+          <Card className="overflow-hidden">
             <CardHeader>
-              <CardTitle className="text-xl text-gray-900 dark:text-white">
-                Users ({filteredUsers.length})
-              </CardTitle>
-              <CardDescription className="text-gray-600 dark:text-gray-400">
-                All registered users and their platform statistics
-              </CardDescription>
+              <CardTitle className="text-xl">Users ({filteredUsers.length})</CardTitle>
+              <CardDescription>All registered users and their platform statistics</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-0 pb-0">
               <AdminUsersTable
                 users={filteredUsers}
                 cancellingUserId={cancellingUserId}
