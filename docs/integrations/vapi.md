@@ -6,16 +6,16 @@ Vapi through its REST API (`https://api.vapi.ai`).
 
 ## What Castform does with Vapi
 
-| Castform feature | Vapi API | Route |
-| --- | --- | --- |
-| Create / update / delete an agent | `POST/PATCH/DELETE /assistant` (the Castform agent ID is the Vapi assistant ID) | `/api/agents` |
-| Booking tool on an agent | `POST/DELETE /tool`, a function tool that calls `<API_BASE_URL>/api/book-meeting?userId=<account>` | `/api/agents` |
-| Outbound call to one contact | `POST /call/phone` | `POST /api/calls` |
-| Campaign: call up to 100 selected contacts | `POST /call/phone` per contact, with the contact's `name`, `email`, `phone_number` and `info` as variable values | `POST /api/calls/batch` |
-| Refresh a call's details | `GET /call/:id` | `GET /api/calls/[id]` |
-| Connect a phone number | `POST /phone-number` with `provider: "twilio"` and the user's Twilio SID, auth token and number | `POST /api/phone-numbers` |
-| Inbound calls | `PATCH /phone-number/:id` with `assistantId` | `PATCH /api/phone-numbers` |
-| Call results | Webhook from Vapi | `POST /api/webhooks/vapi` |
+| Castform feature                           | Vapi API                                                                                                         | Route                      |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Create / update / delete an agent          | `POST/PATCH/DELETE /assistant` (the Castform agent ID is the Vapi assistant ID)                                  | `/api/agents`              |
+| Booking tool on an agent                   | `POST/DELETE /tool`, a function tool that calls `<API_BASE_URL>/api/book-meeting?userId=<account>`               | `/api/agents`              |
+| Outbound call to one contact               | `POST /call/phone`                                                                                               | `POST /api/calls`          |
+| Campaign: call up to 100 selected contacts | `POST /call/phone` per contact, with the contact's `name`, `email`, `phone_number` and `info` as variable values | `POST /api/calls/batch`    |
+| Refresh a call's details                   | `GET /call/:id`                                                                                                  | `GET /api/calls/[id]`      |
+| Connect a phone number                     | `POST /phone-number` with `provider: "twilio"` and the user's Twilio SID, auth token and number                  | `POST /api/phone-numbers`  |
+| Inbound calls                              | `PATCH /phone-number/:id` with `assistantId`                                                                     | `PATCH /api/phone-numbers` |
+| Call results                               | Webhook from Vapi                                                                                                | `POST /api/webhooks/vapi`  |
 
 Calls are stored in `Calls` with the Vapi call ID as their `id`. Phone numbers
 are bring-your-own Twilio numbers; Castform does not buy numbers.

@@ -89,17 +89,17 @@ npm run dev
 
 ## What works without keys
 
-| Area | Without keys | Unlocked by |
-| --- | --- | --- |
-| Sign up / sign in with username and password | Works | — |
-| Contacts, contact lists, CSV import | Works | — |
-| Teams and organization settings | Works (invitations are shown in-app; no email is sent) | — |
-| Organization logo upload | Works (local R2) | — |
-| Creating agents, calls, phone numbers | Fails at the Vapi request | `VAPI_PRIVATE_KEY` |
-| Google sign-in, Calendar booking | Unavailable | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
-| Website summaries for agents | Fails | `GEMINI_API_KEY` |
-| Subscriptions and billing | Fails | `STRIPE_*` |
-| `/admin` | Rejects every login | `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
+| Area                                         | Without keys                                           | Unlocked by                                |
+| -------------------------------------------- | ------------------------------------------------------ | ------------------------------------------ |
+| Sign up / sign in with username and password | Works                                                  | —                                          |
+| Contacts, contact lists, CSV import          | Works                                                  | —                                          |
+| Teams and organization settings              | Works (invitations are shown in-app; no email is sent) | —                                          |
+| Organization logo upload                     | Works (local R2)                                       | —                                          |
+| Creating agents, calls, phone numbers        | Fails at the Vapi request                              | `VAPI_PRIVATE_KEY`                         |
+| Google sign-in, Calendar booking             | Unavailable                                            | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Website summaries for agents                 | Fails                                                  | `GEMINI_API_KEY`                           |
+| Subscriptions and billing                    | Fails                                                  | `STRIPE_*`                                 |
+| `/admin`                                     | Rejects every login                                    | `ADMIN_USERNAME`, `ADMIN_PASSWORD`         |
 
 Vapi and Google need to call back into the app (webhooks, the
 `book_meeting` tool, OAuth redirects). For local testing of those flows,
@@ -123,8 +123,8 @@ The full list is in the [README](../README.md#scripts).
 ### Windows: Smart App Control blocks Wrangler
 
 **Symptoms.** `npm run db:migrate:local` or `npm run setup` fails with
-`spawn UNKNOWN`, Windows shows *"An Application Control policy has blocked
-this file"* for `workerd.exe`, or `npm run dev` starts but every API route
+`spawn UNKNOWN`, Windows shows _"An Application Control policy has blocked
+this file"_ for `workerd.exe`, or `npm run dev` starts but every API route
 fails because the `CASTFORM_DB` binding is missing.
 
 **Cause.** Wrangler runs D1/KV/R2 locally through `workerd.exe`, an unsigned
@@ -150,7 +150,7 @@ blocks it.
    ```
 
 4. Open `http://localhost:3000` in your Windows browser; WSL forwards the
-   port. VS Code's *WSL* extension (`code .` from the Ubuntu shell) edits
+   port. VS Code's _WSL_ extension (`code .` from the Ubuntu shell) edits
    the files in place.
 
 **Alternative: turn Smart App Control off.** Windows Security → App &

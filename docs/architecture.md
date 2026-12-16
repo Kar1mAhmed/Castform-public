@@ -58,12 +58,12 @@ flowchart TB
 
 Dependencies only point downward:
 
-| Layer | Location | Responsibility | Must not |
-| --- | --- | --- | --- |
-| Route | `app/api/**/route.ts` | Authenticate, resolve the account context, validate input with zod, call one service, return JSON. Declares `export const runtime = 'edge'`. | Contain SQL or business rules. |
-| Service | `app/server/services/<domain>.service.ts` | Business rules and orchestration (for example: create the Vapi assistant, then store the agent). Throws typed errors from `app/server/http/errors.ts`. | Touch `Request`/`Response` or write SQL. |
-| Repository | `app/server/db/repositories/<domain>.repository.ts` | Parameterised SQL against D1 via `app/server/db/query.ts`. | Contain business rules or call external APIs. |
-| Integration | `app/server/integrations/` | Thin clients for Vapi, Stripe, Google, Gemini and Resend. | Know about routes or the database. |
+| Layer       | Location                                            | Responsibility                                                                                                                                         | Must not                                      |
+| ----------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| Route       | `app/api/**/route.ts`                               | Authenticate, resolve the account context, validate input with zod, call one service, return JSON. Declares `export const runtime = 'edge'`.           | Contain SQL or business rules.                |
+| Service     | `app/server/services/<domain>.service.ts`           | Business rules and orchestration (for example: create the Vapi assistant, then store the agent). Throws typed errors from `app/server/http/errors.ts`. | Touch `Request`/`Response` or write SQL.      |
+| Repository  | `app/server/db/repositories/<domain>.repository.ts` | Parameterised SQL against D1 via `app/server/db/query.ts`.                                                                                             | Contain business rules or call external APIs. |
+| Integration | `app/server/integrations/`                          | Thin clients for Vapi, Stripe, Google, Gemini and Resend.                                                                                              | Know about routes or the database.            |
 
 Shared modules:
 
@@ -137,7 +137,7 @@ The session callback reloads the user from D1 on every request, so changes to
 
 **Team context.** A user can own a personal account and be a member of other
 users' accounts. All resources (agents, contacts, calls, phone numbers,
-calendar) belong to an *account*, identified by the owner's user ID.
+calendar) belong to an _account_, identified by the owner's user ID.
 
 - The client stores the selected account in `localStorage.activeContext` and
   sends it as the `x-active-context` header: absent or `personal` for the
@@ -151,13 +151,13 @@ calendar) belong to an *account*, identified by the owner's user ID.
 
 ## Integrations at a glance
 
-| Service | Used for | Entry points |
-| --- | --- | --- |
-| Vapi | Assistants, tools, outbound calls (single and batch), Twilio number import, inbound agent assignment, call status webhooks | `/api/agents`, `/api/calls`, `/api/calls/batch`, `/api/phone-numbers`, `/api/webhooks/vapi`, `/api/book-meeting` |
-| Stripe | Plan subscriptions, Customer Portal, usage billing, webhooks | `/api/billing/*`, `/api/webhooks/stripe` |
-| Google | Sign-in, Calendar connection and booking | Auth.js, `app/actions/calendar.ts`, `/api/oauth/google/callback`, `app/lib/calendar/` |
-| Gemini | Summarising an agent's website | `/api/summarize` |
-| Resend | Transactional email (logged only when no API key is set) | `app/server/integrations/resend.ts` |
+| Service | Used for                                                                                                                   | Entry points                                                                                                     |
+| ------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Vapi    | Assistants, tools, outbound calls (single and batch), Twilio number import, inbound agent assignment, call status webhooks | `/api/agents`, `/api/calls`, `/api/calls/batch`, `/api/phone-numbers`, `/api/webhooks/vapi`, `/api/book-meeting` |
+| Stripe  | Plan subscriptions, Customer Portal, usage billing, webhooks                                                               | `/api/billing/*`, `/api/webhooks/stripe`                                                                         |
+| Google  | Sign-in, Calendar connection and booking                                                                                   | Auth.js, `app/actions/calendar.ts`, `/api/oauth/google/callback`, `app/lib/calendar/`                            |
+| Gemini  | Summarising an agent's website                                                                                             | `/api/summarize`                                                                                                 |
+| Resend  | Transactional email (logged only when no API key is set)                                                                   | `app/server/integrations/resend.ts`                                                                              |
 
 Details: [integrations/](README.md#integrations).
 
@@ -184,20 +184,20 @@ erDiagram
   Users ||--o{ invoices : has
 ```
 
-| Table | Purpose | Notable columns |
-| --- | --- | --- |
-| `Users` | Accounts. | `email`, `username`, `password_hash`, `auth_provider` (`google`/`credentials`), `stripe_customer_id`, `subscription_status`, `can_make_calls` |
-| `Agents` | Voice agents; `id` is also the Vapi assistant ID. | `prompt`, `agent_goal`, `website_url`, `website_summary`, model / voice / transcriber settings, `language`, `tool`, `vapi_tool_id` |
-| `ContactLists` | Named lists per account; a default list is created at sign-up. | `user_id`, `name` |
-| `Contacts` | People to call; owned through their list. | `list_id`, `name`, `phone_number`, `email`, `info` |
-| `Calls` | One row per call, updated by the Vapi webhook. | `agent_id`, `contact_id`, `status`, `end_reason`, `duration`, `cost`, `transcript`, `recording_url`, `billing_status` |
-| `phone_numbers` | Twilio numbers imported into Vapi. | `vapi_phone_number_id`, `number`, `inbound_agent_id` |
-| `Calendar` | Google Calendar connection with AES-GCM encrypted tokens. | `access_token`, `refresh_token`, `expires_at` |
-| `Organizations` | Organization name and logo (stored in R2). One per user. | `name`, `logo_url` |
-| `Team` | Membership of existing users in an owner's account. | `owner_id`, `member_id`, `status` (`pending`/`active`/`refused`), `expires_at` |
-| `PendingInvitations` | Invitations to emails that have no account yet. | `owner_id`, `member_email`, `status` |
-| `subscriptions` | Stripe subscriptions. | `id` (`sub_...`), `status`, `current_period_end` |
-| `invoices` | Stripe invoices (subscription and usage). | `invoice_type`, `amount` (cents), `status`, `hosted_invoice_url` |
+| Table                | Purpose                                                        | Notable columns                                                                                                                               |
+| -------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Users`              | Accounts.                                                      | `email`, `username`, `password_hash`, `auth_provider` (`google`/`credentials`), `stripe_customer_id`, `subscription_status`, `can_make_calls` |
+| `Agents`             | Voice agents; `id` is also the Vapi assistant ID.              | `prompt`, `agent_goal`, `website_url`, `website_summary`, model / voice / transcriber settings, `language`, `tool`, `vapi_tool_id`            |
+| `ContactLists`       | Named lists per account; a default list is created at sign-up. | `user_id`, `name`                                                                                                                             |
+| `Contacts`           | People to call; owned through their list.                      | `list_id`, `name`, `phone_number`, `email`, `info`                                                                                            |
+| `Calls`              | One row per call, updated by the Vapi webhook.                 | `agent_id`, `contact_id`, `status`, `end_reason`, `duration`, `cost`, `transcript`, `recording_url`, `billing_status`                         |
+| `phone_numbers`      | Twilio numbers imported into Vapi.                             | `vapi_phone_number_id`, `number`, `inbound_agent_id`                                                                                          |
+| `Calendar`           | Google Calendar connection with AES-GCM encrypted tokens.      | `access_token`, `refresh_token`, `expires_at`                                                                                                 |
+| `Organizations`      | Organization name and logo (stored in R2). One per user.       | `name`, `logo_url`                                                                                                                            |
+| `Team`               | Membership of existing users in an owner's account.            | `owner_id`, `member_id`, `status` (`pending`/`active`/`refused`), `expires_at`                                                                |
+| `PendingInvitations` | Invitations to emails that have no account yet.                | `owner_id`, `member_email`, `status`                                                                                                          |
+| `subscriptions`      | Stripe subscriptions.                                          | `id` (`sub_...`), `status`, `current_period_end`                                                                                              |
+| `invoices`           | Stripe invoices (subscription and usage).                      | `invoice_type`, `amount` (cents), `status`, `hosted_invoice_url`                                                                              |
 
 `Teams` and `Billing` from `001_init.sql` are unused stubs. See
 [database.md](database.md) for the migration workflow.

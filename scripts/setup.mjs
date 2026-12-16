@@ -177,7 +177,9 @@ function applyMigrations() {
 
   fail('could not apply migrations.');
   const blocked =
-    /spawn UNKNOWN|Application Control policy|blocked this file|workerd.*(EPERM|EACCES)/i.test(output);
+    /spawn UNKNOWN|Application Control policy|blocked this file|workerd.*(EPERM|EACCES)/i.test(
+      output,
+    );
   if (blocked) {
     console.log(`
       Windows blocked Wrangler's local runtime (workerd.exe). This is usually
@@ -201,7 +203,9 @@ function summary(vars, migrated) {
   }
   console.log(dim('      Optional: the app runs without them. See docs/configuration.md.'));
 
-  console.log(`\n${bold(migrated ? green('Setup complete.') : yellow('Setup finished with warnings.'))}`);
+  console.log(
+    `\n${bold(migrated ? green('Setup complete.') : yellow('Setup finished with warnings.'))}`,
+  );
   console.log(`
   Next steps:
     ${migrated ? '' : 'npm run db:migrate:local   # fix the migration step first\n    '}npm run dev                # http://localhost:3000

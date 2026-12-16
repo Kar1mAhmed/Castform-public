@@ -67,8 +67,8 @@ npx wrangler pages secret put STRIPE_WEBHOOK_SECRET
 
 Each command prompts for the value. Use a **new** `AUTH_SECRET` and
 `ENCRYPTION_KEY` for production, not the ones from `.dev.vars`. You can also
-manage them in the dashboard under *Workers & Pages → castform-voice →
-Settings → Variables and Secrets*.
+manage them in the dashboard under _Workers & Pages → castform-voice →
+Settings → Variables and Secrets_.
 
 ## 5. Apply migrations
 
@@ -92,14 +92,14 @@ production build locally first: `npm run preview`.
 
 ### Deploying from Git instead
 
-You can connect the repository in the Cloudflare dashboard (*Workers & Pages →
-Create → Pages → Connect to Git*) with:
+You can connect the repository in the Cloudflare dashboard (_Workers & Pages →
+Create → Pages → Connect to Git_) with:
 
-| Setting | Value |
-| --- | --- |
-| Build command | `npx @cloudflare/next-on-pages` |
-| Build output directory | `.vercel/output/static` |
-| Environment variable | `NODE_VERSION=20` |
+| Setting                | Value                           |
+| ---------------------- | ------------------------------- |
+| Build command          | `npx @cloudflare/next-on-pages` |
+| Build output directory | `.vercel/output/static`         |
+| Environment variable   | `NODE_VERSION=20`               |
 
 Bindings and compatibility flags are still read from `wrangler.jsonc`.
 Migrations are not applied automatically; run `npm run db:migrate:remote`
@@ -109,12 +109,12 @@ before merging a migration.
 
 Replace `https://your-domain` with your Pages URL or custom domain.
 
-| Service | Setting | Value |
-| --- | --- | --- |
-| Stripe | Webhook endpoint | `https://your-domain/api/webhooks/stripe` with events `checkout.session.completed`, `invoice.payment_succeeded`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`. |
-| Vapi | Server URL | `https://your-domain/api/webhooks/vapi`. If you set `VAPI_SECRET`, enter the same value as the server URL secret. |
-| Google Cloud | Authorized redirect URIs | `https://your-domain/api/auth/callback/google` (sign-in) and `https://your-domain/api/oauth/google/callback` (Calendar). |
-| Google Cloud | Authorized JavaScript origins | `https://your-domain` |
+| Service      | Setting                       | Value                                                                                                                                                                                                                                                              |
+| ------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Stripe       | Webhook endpoint              | `https://your-domain/api/webhooks/stripe` with events `checkout.session.completed`, `invoice.payment_succeeded`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`. |
+| Vapi         | Server URL                    | `https://your-domain/api/webhooks/vapi`. If you set `VAPI_SECRET`, enter the same value as the server URL secret.                                                                                                                                                  |
+| Google Cloud | Authorized redirect URIs      | `https://your-domain/api/auth/callback/google` (sign-in) and `https://your-domain/api/oauth/google/callback` (Calendar).                                                                                                                                           |
+| Google Cloud | Authorized JavaScript origins | `https://your-domain`                                                                                                                                                                                                                                              |
 
 The `book_meeting` tool URL is stored in Vapi when the tool is created, so
 agents created while `API_BASE_URL` had another value keep the old URL. To

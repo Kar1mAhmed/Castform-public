@@ -57,7 +57,7 @@ prices themselves need no trial period.
 
 ### 3. Webhook
 
-**Production.** Developers → Webhooks → *Add endpoint*:
+**Production.** Developers → Webhooks → _Add endpoint_:
 
 - URL: `https://<your-domain>/api/webhooks/stripe`
 - Events: `checkout.session.completed`, `invoice.payment_succeeded`,
