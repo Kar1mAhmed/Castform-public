@@ -13,8 +13,6 @@ export async function POST(req: NextRequest) {
     const stripeSecretKey = process.env.STRIPE_SECRET_KEY!;
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
-    console.log(stripeSecretKey, webhookSecret)
-
     const stripe = new Stripe(stripeSecretKey, {
         apiVersion: '2025-07-30.basil' as any,
     });
