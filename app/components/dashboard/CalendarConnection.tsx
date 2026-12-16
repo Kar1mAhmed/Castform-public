@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import type { CalendarConnection } from '@/lib/types';
-import { connectGoogleCalendar, disconnectCalendar, createTestBooking } from '@/actions/calendar';
+import { connectGoogleCalendar, disconnectCalendar, createTestBooking } from '@/features/calendar/api';
 import { format } from 'date-fns';
 import { useTransition, useState } from 'react';
 
@@ -35,7 +35,6 @@ export default function CalendarConnection({ initialConnection, userId }: { init
 
     const handleCreateTestBooking = () => {
         startTransition(async () => {
-            console.log('📅 Creating test booking with all the calendar magic...');
             await createTestBooking(userId);
         });
     };
@@ -45,7 +44,6 @@ export default function CalendarConnection({ initialConnection, userId }: { init
     };
 
     const handleConfirmDisconnect = () => {
-        console.log('🔌 User confirmed calendar disconnect - removing connection...');
         startTransition(async () => {
             await disconnectCalendar(userId);
             setShowDisconnectDialog(false);
