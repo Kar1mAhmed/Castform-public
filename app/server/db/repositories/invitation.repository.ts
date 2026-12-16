@@ -83,3 +83,7 @@ export async function deleteByOwnerAndEmail(ownerId: string, email: string) {
   const result = await execute('DELETE FROM PendingInvitations WHERE owner_id = ? AND member_email = ?', ownerId, email);
   return (result.meta?.changes ?? 0) > 0;
 }
+
+export async function deleteById(id: string) {
+  await execute('DELETE FROM PendingInvitations WHERE id = ?', id);
+}

@@ -12,6 +12,12 @@ function invitationExpiry(): string {
   return new Date(Date.now() + INVITATION_TTL_MS).toISOString();
 }
 
+/** D1 stores either ISO strings or `YYYY-MM-DD HH:MM:SS` (UTC); both parse here. */
+function isExpired(expiresAt: string): boolean {
+  const time = Date.parse(expiresAt.includes('T') ? expiresAt : `${expiresAt.replace(' ', 'T')}Z`);
+  return Number.isFinite(time) && time <= Date.now();
+}
+
 /** The user's own account followed by every team account they are an active member of. */
 export async function getAccessibleAccounts(userId: string): Promise<AccessibleAccount[]> {
   const own = await teamRepo.findAccountById(userId);
@@ -34,7 +40,11 @@ export async function sendTeamInvitation(
   if (memberUser) {
     const existing = await teamRepo.findByOwnerAndMember(ownerId, memberUser.id);
     if (existing?.status === 'active') throw new ConflictError('User is already a team member');
-    if (existing?.status === 'pending') throw new ConflictError('Invitation already sent to this user');
+    if (existing?.status === 'pending' && !isExpired(existing.expires_at)) {
+      throw new ConflictError('Invitation already sent to this user');
+    }
+    // (owner_id, member_id) is unique: replace an expired or refused invitation.
+    if (existing) await teamRepo.deleteById(existing.id);
 
     const id = crypto.randomUUID();
     const created = await teamRepo.insertPending({
@@ -51,7 +61,11 @@ export async function sendTeamInvitation(
 
   const existing = await invitationRepo.findByOwnerAndEmail(ownerId, memberEmail);
   if (existing?.status === 'accepted') throw new ConflictError('Invitation already accepted');
-  if (existing?.status === 'pending') throw new ConflictError('Invitation already sent to this email');
+  if (existing?.status === 'pending' && !isExpired(existing.expires_at)) {
+    throw new ConflictError('Invitation already sent to this email');
+  }
+  // (owner_id, member_email) is unique: replace an expired invitation.
+  if (existing) await invitationRepo.deleteById(existing.id);
 
   const id = crypto.randomUUID();
   const created = await invitationRepo.insertPending({ id, ownerId, memberEmail, expiresAt: invitationExpiry() });

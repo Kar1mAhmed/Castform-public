@@ -137,3 +137,7 @@ export async function deleteExpiredPending() {
   const result = await execute("DELETE FROM Team WHERE status = 'pending' AND expires_at <= datetime('now')");
   return result.meta?.changes ?? 0;
 }
+
+export async function deleteById(id: string) {
+  await execute('DELETE FROM Team WHERE id = ?', id);
+}
