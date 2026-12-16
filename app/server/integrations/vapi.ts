@@ -1,6 +1,6 @@
 import 'server-only';
 import type { VapiCallResponse } from '@/lib/types';
-import { AppError, UpstreamError } from '@/server/http';
+import { AppError, UnauthorizedError, UpstreamError } from '@/server/http';
 import { getEnv } from '@/server/env';
 import { logger } from '@/server/logger';
 
@@ -185,3 +185,53 @@ export const vapi = {
       ),
   },
 };
+
+// ---- Webhook authentication --------------------------------------------------
+
+let warnedMissingSecret = false;
+
+function webhookSecret(): string | undefined {
+  let secret: string | undefined;
+  try {
+    secret = getEnv().VAPI_SECRET;
+  } catch {
+    secret = undefined;
+  }
+  return secret || process.env.VAPI_SECRET || undefined;
+}
+
+/** Compares two strings in time independent of where they differ. */
+function timingSafeEqual(a: string, b: string): boolean {
+  const left = new TextEncoder().encode(a);
+  const right = new TextEncoder().encode(b);
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) diff |= left[i] ^ right[i];
+  return diff === 0;
+}
+
+/**
+ * Verifies that a webhook request really comes from Vapi.
+ *
+ * Vapi sends the server secret configured on the assistant / org in the
+ * `x-vapi-secret` header (a `Bearer` Authorization header is accepted too).
+ * When `VAPI_SECRET` is not configured the request is let through with a
+ * warning so that existing deployments keep working; set it to enforce.
+ */
+export function verifyWebhookRequest(headers: Headers): void {
+  const expected = webhookSecret();
+  if (!expected) {
+    if (!warnedMissingSecret) {
+      logger.warn('VAPI_SECRET is not set: Vapi webhook requests are NOT authenticated');
+      warnedMissingSecret = true;
+    }
+    return;
+  }
+
+  const bearer = headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const provided = headers.get('x-vapi-secret') ?? bearer;
+  if (!provided || !timingSafeEqual(provided, expected)) {
+    logger.warn('Rejected Vapi webhook with missing or invalid secret');
+    throw new UnauthorizedError('Invalid webhook secret');
+  }
+}
