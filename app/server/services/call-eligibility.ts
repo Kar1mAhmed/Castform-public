@@ -1,6 +1,6 @@
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
-import { checkUserCallEligibility } from '@/lib/billing';
+import { checkUserCallEligibility } from '@/server/services/billing.service';
 import { ForbiddenError } from '@/server/http';
 
 /**

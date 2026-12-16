@@ -1,5 +1,5 @@
 import 'server-only';
-import { checkAndChargeUsage } from '@/lib/billing';
+import { checkAndChargeUsage } from '@/server/services/billing.service';
 import { BadRequestError, NotFoundError } from '@/server/http';
 import { logger } from '@/server/logger';
 import { vapi, type VapiPhoneCallPayload } from '@/server/integrations/vapi';

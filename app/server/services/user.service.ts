@@ -1,5 +1,5 @@
 import type { User } from '@/lib/types';
-import { convertPendingInvitationsToTeamMembership } from '@/lib/team';
+import { convertPendingInvitationsToTeamMembership } from '@/server/services/team.service';
 import * as userRepo from '@/server/db/repositories/user.repository';
 import type { UserProfileUpdate } from '@/server/db/repositories/user.repository';
 import { NotFoundError } from '@/server/http/errors';

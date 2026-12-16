@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { auth } from '@/lib/auth';
+import { auth } from '@/server/auth';
 import { logger } from '@/server/logger';
 import * as calendarService from '@/server/services/calendar.service';
 

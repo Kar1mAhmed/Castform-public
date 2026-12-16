@@ -1,5 +1,5 @@
 import 'server-only';
-import { getCalendarConnection } from '@/lib/calendar/calendar';
+import { getCalendarConnection } from '@/server/services/calendar.service';
 import { BadRequestError, NotFoundError } from '@/server/http';
 import { getEnv } from '@/server/env';
 import { logger } from '@/server/logger';

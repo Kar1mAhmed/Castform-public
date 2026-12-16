@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { auth } from '@/server/auth';
-import { isActiveTeamMember } from '@/lib/team';
+import { isActiveTeamMember } from '@/server/services/team.service';
 import { logger } from '@/server/logger';
 
 /** Pages that require a signed-in user. */
