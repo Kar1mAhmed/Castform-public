@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { Toaster, toast } from 'sonner';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -109,7 +109,6 @@ export default function AdminPage() {
 
   return (
     <>
-      <Toaster position="top-right" richColors />
       {content}
       <ConfirmDialog
         open={!!userToCancel}
