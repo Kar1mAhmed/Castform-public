@@ -1,7 +1,6 @@
 'use client';
 
 import { useSession } from "next-auth/react";
-import { Toaster } from 'sonner';
 import Header from "./components/landing/Header";
 import Hero from "./components/landing/Hero";
 import Features from "./components/landing/Features";
@@ -36,12 +35,6 @@ export default function LandingPage() {
         <CTA />
       </main>
       <Footer />
-      <Toaster 
-        position="top-right"
-        richColors
-        closeButton
-        theme="system"
-      />
     </div>
   );
 }

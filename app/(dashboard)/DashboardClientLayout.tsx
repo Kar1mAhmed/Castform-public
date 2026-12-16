@@ -6,7 +6,6 @@ import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu, X, Home, Users, PhoneForwarded, BookUser, Calendar, CreditCard, ChevronsLeft, ChevronsRight, Voicemail, Beaker, FileText, UserPlus, Building2 } from 'lucide-react';
 import UserProfile from "@/components/dashboard/UserProfile";
-import { Toaster } from 'sonner';
 import { User } from "next-auth";
 import { ContextProvider, useActiveContext } from "@/components/providers/ContextProvider";
 import { useOrganizationLogo } from "@/hooks/useOrganizationLogo";
@@ -174,7 +173,6 @@ export default function DashboardClientLayout({
                     <main className="flex-1 p-4 md:p-8 overflow-y-auto">
                         {children}
                     </main>
-                    <Toaster position="top-right" richColors />
                 </div>
             </div>
         </ContextProvider>
