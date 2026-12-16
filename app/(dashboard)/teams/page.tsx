@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,53 +8,21 @@ import { UserPlus, Trash2, Check, X, Users, Mail, Calendar, Clock, LogIn } from 
 import { toast } from 'sonner';
 import type { TeamInvitation, PendingInvitation, AccessibleAccount } from '@/lib/types';
 import { useActiveContext } from '@/components/providers/ContextProvider';
-import { apiClient } from '@/lib/api-client';
+import { getErrorMessage } from '@/lib/api-client';
+import { teamApi } from '@/features/team/api';
+import { useTeam } from '@/features/team/hooks/useTeam';
 
 export default function TeamsPage() {
-    const [teamMembers, setTeamMembers] = useState<(TeamInvitation | PendingInvitation)[]>([]);
-    const [userInvitations, setUserInvitations] = useState<TeamInvitation[]>([]);
-    const [accessibleAccounts, setAccessibleAccounts] = useState<AccessibleAccount[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const {
+        members: teamMembers,
+        invitations: userInvitations,
+        accounts: accessibleAccounts,
+        isLoading,
+        reload: fetchTeamData,
+    } = useTeam();
     const [isInviting, setIsInviting] = useState(false);
     const [inviteEmail, setInviteEmail] = useState('');
-    const { activeContext, activeAccount, switchContext } = useActiveContext();
-
-    // Fetch all team data
-    const fetchTeamData = async () => {
-        try {
-            setIsLoading(true);
-
-            const [membersRes, invitationsRes, accountsRes] = await Promise.all([
-                apiClient('/api/team/members'),
-                apiClient('/api/team/invitations'),
-                apiClient('/api/team/accessible-accounts')
-            ]);
-
-            if (membersRes.ok) {
-                const data = await membersRes.json() as { members: TeamInvitation[] };
-                setTeamMembers(data.members);
-            }
-
-            if (invitationsRes.ok) {
-                const data = await invitationsRes.json() as { invitations: TeamInvitation[] };
-                setUserInvitations(data.invitations);
-            }
-
-            if (accountsRes.ok) {
-                const data = await accountsRes.json() as { accounts: AccessibleAccount[] };
-                setAccessibleAccounts(data.accounts);
-            }
-        } catch (error) {
-            console.error('Failed to fetch team data:', error);
-            toast.error('Failed to load team data');
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchTeamData();
-    }, []);
+    const { activeContext, switchContext } = useActiveContext();
 
     const handleSwitchAccount = (account: AccessibleAccount) => {
         const contextValue = account.isOwner ? 'personal' : `team:${account.id}`;
@@ -92,23 +60,12 @@ export default function TeamsPage() {
 
         try {
             setIsInviting(true);
-            const response = await apiClient('/api/team/invite', {
-                method: 'POST',
-                body: JSON.stringify({ email: inviteEmail.trim() })
-            });
-
-            const data = await response.json() as { error?: string };
-
-            if (response.ok) {
-                toast.success('Invitation sent successfully!');
-                setInviteEmail('');
-                fetchTeamData(); // Refresh data
-            } else {
-                toast.error(data.error || 'Failed to send invitation');
-            }
+            await teamApi.invite(inviteEmail.trim());
+            toast.success('Invitation sent successfully!');
+            setInviteEmail('');
+            void fetchTeamData();
         } catch (error) {
-            console.error('Failed to send invitation:', error);
-            toast.error('Failed to send invitation');
+            toast.error(getErrorMessage(error, 'Failed to send invitation'));
         } finally {
             setIsInviting(false);
         }
@@ -117,44 +74,22 @@ export default function TeamsPage() {
     // Accept invitation
     const handleAcceptInvitation = async (invitationId: string) => {
         try {
-            const response = await apiClient('/api/team/accept', {
-                method: 'POST',
-                body: JSON.stringify({ invitationId })
-            });
-
-            const data = await response.json() as { error?: string };
-
-            if (response.ok) {
-                toast.success('Invitation accepted!');
-                fetchTeamData(); // Refresh data
-            } else {
-                toast.error(data.error || 'Failed to accept invitation');
-            }
+            await teamApi.accept(invitationId);
+            toast.success('Invitation accepted!');
+            void fetchTeamData();
         } catch (error) {
-            console.error('Failed to accept invitation:', error);
-            toast.error('Failed to accept invitation');
+            toast.error(getErrorMessage(error, 'Failed to accept invitation'));
         }
     };
 
     // Refuse invitation
     const handleRefuseInvitation = async (invitationId: string) => {
         try {
-            const response = await apiClient('/api/team/refuse', {
-                method: 'DELETE',
-                body: JSON.stringify({ invitationId })
-            });
-
-            const data = await response.json() as { error?: string };
-
-            if (response.ok) {
-                toast.success('Invitation refused');
-                fetchTeamData(); // Refresh data
-            } else {
-                toast.error(data.error || 'Failed to refuse invitation');
-            }
+            await teamApi.refuse(invitationId);
+            toast.success('Invitation refused');
+            void fetchTeamData();
         } catch (error) {
-            console.error('Failed to refuse invitation:', error);
-            toast.error('Failed to refuse invitation');
+            toast.error(getErrorMessage(error, 'Failed to refuse invitation'));
         }
     };
 
@@ -163,22 +98,11 @@ export default function TeamsPage() {
         if (!confirm('Are you sure you want to remove this team member?')) return;
 
         try {
-            const response = await apiClient('/api/team/remove', {
-                method: 'DELETE',
-                body: JSON.stringify({ memberId })
-            });
-
-            const data = await response.json() as { error?: string };
-
-            if (response.ok) {
-                toast.success('Team member removed');
-                fetchTeamData(); // Refresh data
-            } else {
-                toast.error(data.error || 'Failed to remove team member');
-            }
+            await teamApi.remove(memberId);
+            toast.success('Team member removed');
+            void fetchTeamData();
         } catch (error) {
-            console.error('Failed to remove team member:', error);
-            toast.error('Failed to remove team member');
+            toast.error(getErrorMessage(error, 'Failed to remove team member'));
         }
     };
 
