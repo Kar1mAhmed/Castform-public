@@ -1,4 +1,5 @@
 import { Clock, DollarSign, Phone, type LucideIcon } from 'lucide-react';
+import { Card } from '@/components/ui';
 import { formatDollars, formatDuration } from '@/features/shared/lib/format';
 import type { CallWithDetails } from '../api';
 
@@ -12,13 +13,15 @@ function StatCard({
   icon: LucideIcon;
 }) {
   return (
-    <div className="flex items-center rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+    <Card className="flex items-center p-6">
       <div className="flex-1">
-        <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{label}</p>
-        <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{value}</p>
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <p className="text-2xl font-bold text-foreground">{value}</p>
       </div>
-      <Icon className="h-8 w-8 text-primary" aria-hidden="true" />
-    </div>
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary">
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+    </Card>
   );
 }
 
