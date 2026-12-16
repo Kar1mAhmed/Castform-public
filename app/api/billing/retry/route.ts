@@ -1,20 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { createPaymentRetrySession } from '@/lib/billing';
+import { handle, ok, requireSession } from '@/server/http';
+import * as billingService from '@/server/services/billing.service';
 
 export const runtime = 'edge';
 
-export async function POST(req: NextRequest) {
-  try {
-    const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const paymentSession = await createPaymentRetrySession(session.user.id);
-    return NextResponse.json(paymentSession);
-  } catch (error) {
-    console.error('Error creating payment retry session:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-  }
-}
+export const POST = handle(async () => {
+  const session = await requireSession();
+  return ok(await billingService.createPaymentRetrySession(session.user.id));
+});
