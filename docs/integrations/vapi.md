@@ -11,7 +11,7 @@ Vapi through its REST API (`https://api.vapi.ai`).
 | Create / update / delete an agent | `POST/PATCH/DELETE /assistant` (the Castform agent ID is the Vapi assistant ID) | `/api/agents` |
 | Booking tool on an agent | `POST/DELETE /tool`, a function tool that calls `<API_BASE_URL>/api/book-meeting?userId=<account>` | `/api/agents` |
 | Outbound call to one contact | `POST /call/phone` | `POST /api/calls` |
-| Campaign: call a contact list | `POST /call/phone` per contact | `POST /api/calls/batch` |
+| Campaign: call up to 100 selected contacts | `POST /call/phone` per contact, with the contact's `name`, `email`, `phone_number` and `info` as variable values | `POST /api/calls/batch` |
 | Refresh a call's details | `GET /call/:id` | `GET /api/calls/[id]` |
 | Connect a phone number | `POST /phone-number` with `provider: "twilio"` and the user's Twilio SID, auth token and number | `POST /api/phone-numbers` |
 | Inbound calls | `PATCH /phone-number/:id` with `assistantId` | `PATCH /api/phone-numbers` |
