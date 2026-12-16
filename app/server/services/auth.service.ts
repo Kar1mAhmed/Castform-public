@@ -4,15 +4,6 @@ import * as userRepo from '@/server/db/repositories/user.repository';
 import { ConflictError } from '@/server/http/errors';
 import { logger } from '@/server/logger';
 
-// Web Crypto API compatible UUID generation
-function generateUUID(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
-
 export interface CredentialsSignupInput {
   name: string;
   username: string;
@@ -28,7 +19,7 @@ export async function signupWithCredentials({ name, username, password }: Creden
     throw new ConflictError('An account with this username already exists');
   }
 
-  const id = generateUUID();
+  const id = crypto.randomUUID();
   await userRepo.insertCredentialsUserWithDefaults({
     id,
     name,
