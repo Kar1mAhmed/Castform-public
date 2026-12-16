@@ -1,5 +1,5 @@
 import type { User } from '@/lib/types';
-import { hashPassword, verifyPassword } from '@/server/auth/password';
+import { hashPassword, verifyAgainstDummyHash, verifyPassword } from '@/server/auth/password';
 import { createUser } from './user.service';
 import * as userRepo from '@/server/db/repositories/user.repository';
 import { ConflictError } from '@/server/http/errors';
@@ -62,7 +62,10 @@ export interface AuthUser {
  */
 export async function verifyCredentials(username: string, password: string): Promise<AuthUser | null> {
   const user = await userRepo.findUserByUsername(username);
-  if (!user || user.auth_provider !== 'credentials' || !user.password_hash) return null;
+  if (!user || user.auth_provider !== 'credentials' || !user.password_hash) {
+    await verifyAgainstDummyHash(password);
+    return null;
+  }
   if (!(await verifyPassword(password, user.password_hash))) return null;
   return { id: user.id, email: user.email, name: user.name, image: user.image };
 }

@@ -76,3 +76,16 @@ export function generateTokenExpiry(hoursFromNow: number = 1): string {
   expiry.setHours(expiry.getHours() + hoursFromNow);
   return expiry.toISOString();
 }
+
+// Cache the resolved string, not a promise: Workers must not share pending promises across requests.
+let dummyHash: string | undefined;
+
+/**
+ * Runs a full password verification against a throwaway hash. Call it when
+ * the account does not exist so that "unknown user" takes as long as
+ * "wrong password" and response timing does not reveal valid usernames.
+ */
+export async function verifyAgainstDummyHash(password: string): Promise<void> {
+  dummyHash ??= await hashPassword(generateSecureToken());
+  await verifyPassword(password, dummyHash);
+}
