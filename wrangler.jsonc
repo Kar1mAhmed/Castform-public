@@ -1,15 +1,23 @@
 // Cloudflare Pages configuration for Castform.
-// For local development the IDs below can stay as-is: Wrangler simulates
-// D1, KV and R2 on disk under .wrangler/. Replace them with your real
-// resource IDs before deploying (see docs/deployment.md).
+//
+// Local development: the IDs below can stay as-is. `npm run dev` and
+// `npm run db:migrate:local` use Wrangler's on-disk simulation of D1, KV
+// and R2 under .wrangler/state. Secrets come from .dev.vars.
+//
+// Deployment: replace the placeholder IDs with the ones printed by
+// `wrangler d1 create`, `wrangler kv namespace create` and
+// `wrangler r2 bucket create`. See docs/deployment.md.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Cloudflare Pages project name.
   "name": "castform-voice",
   "compatibility_date": "2025-07-15",
   "compatibility_flags": ["nodejs_compat"],
+  // Output of `npx @cloudflare/next-on-pages` (npm run pages:build).
   "pages_build_output_dir": ".vercel/output/static",
   "d1_databases": [
     {
+      // Relational data. Schema: migrations/*.sql (see docs/database.md).
       "binding": "CASTFORM_DB",
       "database_name": "castform-voice",
       "database_id": "00000000-0000-0000-0000-000000000000",
@@ -18,12 +26,14 @@
   ],
   "kv_namespaces": [
     {
+      // Key-value store; bound but not used by any feature yet.
       "binding": "CASTFORM_KV",
       "id": "00000000000000000000000000000000"
     }
   ],
   "r2_buckets": [
     {
+      // Organization logos.
       "binding": "CASTFORM_R2",
       "bucket_name": "castform-assets"
     }
