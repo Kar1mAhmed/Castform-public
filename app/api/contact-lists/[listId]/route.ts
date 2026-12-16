@@ -3,6 +3,7 @@ import { getRequestContext } from '@cloudflare/next-on-pages';
 import { D1Database } from '@cloudflare/workers-types';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
+import { getEffectiveUserId } from '@/lib/context';
 
 export const runtime = 'edge';
 
@@ -16,6 +17,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ l
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  const accountId = await getEffectiveUserId(req);
 
   const { listId } = await params;
   if (!listId || isNaN(parseInt(listId))) {
@@ -27,7 +29,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ l
 
     // Verify the list belongs to the user
     const existingList = await db.prepare('SELECT id FROM ContactLists WHERE id = ? AND user_id = ?')
-      .bind(listId, session.user.id)
+      .bind(listId, accountId)
       .first();
 
     if (!existingList) {
@@ -38,7 +40,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ l
     await db.prepare('DELETE FROM Contacts WHERE list_id = ?').bind(listId).run();
 
     // Then delete the list
-    await db.prepare('DELETE FROM ContactLists WHERE id = ? AND user_id = ?').bind(listId, session.user.id).run();
+    await db.prepare('DELETE FROM ContactLists WHERE id = ? AND user_id = ?').bind(listId, accountId).run();
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
@@ -52,6 +54,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ list
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  const accountId = await getEffectiveUserId(req);
 
   const { listId } = await params;
   if (!listId || isNaN(parseInt(listId))) {
@@ -71,7 +74,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ list
 
     // First, verify the list belongs to the user before updating
     const existingList = await db.prepare('SELECT id FROM ContactLists WHERE id = ? AND user_id = ?')
-      .bind(listId, session.user.id)
+      .bind(listId, accountId)
       .first();
 
     if (!existingList) {
@@ -81,7 +84,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ list
     // Update the contact list
     const stmt = db.prepare(
       'UPDATE ContactLists SET name = ?, description = ? WHERE id = ? AND user_id = ?'
-    ).bind(name, description, listId, session.user.id);
+    ).bind(name, description, listId, accountId);
 
     await stmt.run();
 

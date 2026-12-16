@@ -3,6 +3,7 @@ import { getRequestContext } from '@cloudflare/next-on-pages';
 import { D1Database } from '@cloudflare/workers-types';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
+import { getEffectiveUserId } from '@/lib/context';
 
 export const runtime = 'edge';
 
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  const accountId = await getEffectiveUserId(req);
 
   try {
     const body = await req.json();
@@ -31,7 +33,7 @@ export async function POST(req: NextRequest) {
     const now = new Date().toISOString();
     const stmt = db.prepare(
       'INSERT INTO ContactLists (name, description, user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
-    ).bind(name, description, session.user.id, now, now);
+    ).bind(name, description, accountId, now, now);
 
     await stmt.run();
 

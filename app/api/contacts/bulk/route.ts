@@ -4,6 +4,7 @@ import { D1Database } from '@cloudflare/workers-types';
 import { z } from 'zod';
 import { isValidPhoneNumber, parsePhoneNumber } from 'libphonenumber-js';
 import { auth } from '@/lib/auth';
+import { getEffectiveUserId } from '@/lib/context';
 import { checkUserCallEligibility } from '@/lib/billing';
 
 export const runtime = 'edge'
@@ -49,6 +50,7 @@ export async function DELETE(req: NextRequest) {
     if (!session?.user?.id) {
         return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
+    const accountId = await getEffectiveUserId(req);
 
     try {
         const body = await req.json();
@@ -61,18 +63,18 @@ export async function DELETE(req: NextRequest) {
         }
 
         const { contactIds, contactListId } = parsedBody.data;
-        console.log(`Attempting to delete ${contactIds.length} contacts from list ${contactListId} for user ${session.user.id}`);
+        console.log(`Attempting to delete ${contactIds.length} contacts from list ${contactListId} for user ${accountId}`);
         const db: D1Database = getRequestContext().env.CASTFORM_DB;
 
         // Ensure contacts belong to the user before deleting
         // This is a simplified check. A more robust check would join with ContactLists.
         // Verify the contact list belongs to the user
         const list = await db.prepare('SELECT id FROM ContactLists WHERE id = ? AND user_id = ?')
-            .bind(contactListId, session.user.id)
+            .bind(contactListId, accountId)
             .first();
 
         if (!list) {
-            console.error(`Authorization failed: User ${session.user.id} attempted to delete contacts from list ${contactListId} without permission.`);
+            console.error(`Authorization failed: User ${accountId} attempted to delete contacts from list ${contactListId} without permission.`);
             return NextResponse.json({ success: false, error: 'Contact list not found or access denied' }, { status: 403 });
         }
 
@@ -106,9 +108,10 @@ export async function POST(req: NextRequest): Promise<NextResponse<BulkImportRes
             ignoredContacts: []
         }, { status: 401 });
     }
+    const accountId = await getEffectiveUserId(req);
 
-    console.log(`Received bulk contact request on /api/contacts/bulk for user ${session.user.id}`);
-const eligibility = await checkUserCallEligibility(session.user.id);
+    console.log(`Received bulk contact request on /api/contacts/bulk for user ${accountId}`);
+const eligibility = await checkUserCallEligibility(accountId);
     if (!eligibility.canMakeCall) {
         return NextResponse.json({
             error: 'Creating contact failed, make sure you have a valid subscription',
@@ -118,14 +121,14 @@ const eligibility = await checkUserCallEligibility(session.user.id);
             subscriptionStatus: eligibility.subscriptionStatus
         }, { status: 403 });
     }
-    console.log(`User ${session.user.id} is eligible for bulk contact creation`);
+    console.log(`User ${accountId} is eligible for bulk contact creation`);
 
     try {
         const body = await req.json();
         const parsedBody = bulkContactSchema.safeParse(body);
-        console.log(`Parsed body for user ${session.user.id}:`, parsedBody);
+        console.log(`Parsed body for user ${accountId}:`, parsedBody);
         if (!parsedBody.success) {
-            console.log(`Invalid input format for user ${session.user.id}:`, parsedBody.error.flatten());
+            console.log(`Invalid input format for user ${accountId}:`, parsedBody.error.flatten());
             return NextResponse.json({
                 success: false,
                 added: 0,
@@ -138,11 +141,11 @@ const eligibility = await checkUserCallEligibility(session.user.id);
 
         const { contacts, list_id } = parsedBody.data;
         const db: D1Database = getRequestContext().env.CASTFORM_DB;
-        console.log(`User ${session.user.id} is trying to create contacts for list ${list_id}`);
+        console.log(`User ${accountId} is trying to create contacts for list ${list_id}`);
         // Verify the list belongs to the user
         const list = await db.prepare('SELECT * FROM ContactLists WHERE id = ? AND user_id = ?')
-            .bind(list_id, session.user.id).first();
-        console.log(`User ${session.user.id} is trying to create contacts for list ${list_id}`);
+            .bind(list_id, accountId).first();
+        console.log(`User ${accountId} is trying to create contacts for list ${list_id}`);
         if (!list) {
             return NextResponse.json({
                 success: false,
@@ -152,7 +155,7 @@ const eligibility = await checkUserCallEligibility(session.user.id);
                 ignoredContacts: []
             }, { status: 404 });
         }
-        console.log(`User ${session.user.id} is authorized to create contacts for list ${list_id}`);
+        console.log(`User ${accountId} is authorized to create contacts for list ${list_id}`);
 
         const processedContacts: ProcessedContact[] = [];
         const ignoredContacts: Array<{ name: string; reason: string }> = [];
