@@ -107,3 +107,41 @@ export async function recordOutcome(id: string, outcome: CallOutcome): Promise<v
   const setClause = entries.map(([key]) => `${key} = ?`).join(', ');
   await execute(`UPDATE Calls SET ${setClause} WHERE id = ?`, ...entries.map(([, value]) => value), id);
 }
+
+/** The contact fields a call needs. */
+export interface CallableContact {
+  id: string;
+  name: string;
+  phone_number: string;
+  email: string | null;
+  info: string | null;
+}
+
+/** D1 allows at most 100 bound parameters per statement. */
+const CONTACT_LOOKUP_CHUNK = 90;
+
+/**
+ * Returns the subset of `contactIds` that belong to `accountId` (through
+ * their contact list), keyed by id.
+ */
+export async function findContactsForAccount(
+  accountId: string,
+  contactIds: string[],
+): Promise<Map<string, CallableContact>> {
+  const unique = [...new Set(contactIds)];
+  const found = new Map<string, CallableContact>();
+  for (let i = 0; i < unique.length; i += CONTACT_LOOKUP_CHUNK) {
+    const chunk = unique.slice(i, i + CONTACT_LOOKUP_CHUNK);
+    const placeholders = chunk.map(() => '?').join(', ');
+    const rows = await queryAll<CallableContact>(
+      `SELECT c.id, c.name, c.phone_number, c.email, c.info
+       FROM Contacts c
+       JOIN ContactLists l ON c.list_id = l.id
+       WHERE l.user_id = ? AND c.id IN (${placeholders})`,
+      accountId,
+      ...chunk,
+    );
+    for (const row of rows) found.set(row.id, row);
+  }
+  return found;
+}

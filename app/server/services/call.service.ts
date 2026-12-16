@@ -5,13 +5,12 @@ import { vapi, type VapiPhoneCallPayload } from '@/server/integrations/vapi';
 import * as agentRepo from '@/server/db/repositories/agent.repository';
 import type { AgentRow } from '@/server/db/repositories/agent.repository';
 import * as callRepo from '@/server/db/repositories/call.repository';
-import type {
-  BatchCallInput,
-  CallContactInput,
-  CreateCallInput,
-  ListCallsQuery,
-} from '@/server/validation/call.schema';
+import type { CallableContact } from '@/server/db/repositories/call.repository';
+import * as phoneRepo from '@/server/db/repositories/phone-number.repository';
+import type { BatchCallInput, CreateCallInput, ListCallsQuery } from '@/server/validation/call.schema';
 import { assertCanMakeCalls } from './call-eligibility';
+
+const CONTACT_NOT_FOUND = 'Contact not found or access denied';
 
 /** Normalises a phone number to E.164, assuming North America for bare 10/11-digit numbers. */
 export function formatToE164(phoneNumber: string): string {
@@ -29,7 +28,7 @@ export function buildCallName(contactPhone: string, agentName: string, date = ne
 export function buildPhoneCallPayload(
   agentId: string,
   phoneNumberId: string,
-  contact: CallContactInput,
+  contact: CallableContact,
 ): VapiPhoneCallPayload {
   return {
     assistantId: agentId,
@@ -52,21 +51,32 @@ export async function findAgentForCalls(accountId: string, agentId: string): Pro
   return agent;
 }
 
+/** Only the account's own connected number may be used as caller id. */
+async function assertPhoneNumberForAccount(accountId: string, phoneNumberId: string): Promise<void> {
+  const phone = await phoneRepo.findByAccount(accountId);
+  if (!phone || phone.vapi_phone_number_id !== phoneNumberId) {
+    throw new NotFoundError('Phone number not found or access denied');
+  }
+}
+
 /** Places one outbound call and records it. Returns Vapi's call object plus local metadata. */
 export async function placeCall(accountId: string, input: CreateCallInput) {
   await assertCanMakeCalls(accountId);
   const agent = await findAgentForCalls(accountId, input.agentId);
+  await assertPhoneNumberForAccount(accountId, input.phoneNumberId);
 
-  const callData = await vapi.calls.createPhoneCall(
-    buildPhoneCallPayload(agent.id, input.phoneNumberId, input.contact),
-  );
+  // Call details come from the stored contact, never from the request body.
+  const contact = (await callRepo.findContactsForAccount(accountId, [input.contact.id])).get(input.contact.id);
+  if (!contact) throw new NotFoundError(CONTACT_NOT_FOUND);
 
-  const callName = buildCallName(input.contact.phone_number, agent.name);
+  const callData = await vapi.calls.createPhoneCall(buildPhoneCallPayload(agent.id, input.phoneNumberId, contact));
+
+  const callName = buildCallName(contact.phone_number, agent.name);
   try {
     await callRepo.insert({
       id: callData.id,
       accountId,
-      contactId: input.contact.id,
+      contactId: contact.id,
       agentId: agent.id,
       callName,
       status: 'in-progress',
@@ -158,6 +168,11 @@ function errorMessage(error: unknown): string {
 export async function placeBatchCalls(accountId: string, input: BatchCallInput): Promise<BatchCallResult> {
   await assertCanMakeCalls(accountId, 'Batch calls not allowed');
   const agent = await findAgentForCalls(accountId, input.agentId);
+  await assertPhoneNumberForAccount(accountId, input.phoneNumberId);
+  const ownedContacts = await callRepo.findContactsForAccount(
+    accountId,
+    input.contacts.map((c) => c.id),
+  );
 
   const result: BatchCallResult = {
     success: true,
@@ -171,14 +186,23 @@ export async function placeBatchCalls(accountId: string, input: BatchCallInput):
 
   const createdAt = new Date().toISOString();
 
-  const callContact = async (contact: CallContactInput): Promise<void> => {
+  const callContact = async (requested: BatchCallInput['contacts'][number]): Promise<void> => {
+    // Call details come from the stored contact, never from the request body.
+    const contact = ownedContacts.get(requested.id);
     const contactResult: ContactCallResult = {
-      contactId: contact.id,
-      contactName: contact.name,
-      contactPhone: contact.phone_number,
+      contactId: requested.id,
+      contactName: contact?.name ?? requested.name,
+      contactPhone: contact?.phone_number ?? requested.phone_number,
       success: false,
     };
     result.contactResults.push(contactResult);
+
+    if (!contact) {
+      contactResult.error = CONTACT_NOT_FOUND;
+      result.errors.push(`${CONTACT_NOT_FOUND}: ${requested.id}`);
+      result.failedCalls++;
+      return;
+    }
 
     let callId: string;
     try {
