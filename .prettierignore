@@ -1,0 +1,6 @@
+.next
+.wrangler
+.vercel
+node_modules
+package-lock.json
+env.d.ts
