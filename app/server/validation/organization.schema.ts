@@ -7,6 +7,12 @@ export const ALLOWED_LOGO_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'imag
 
 export const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
+/** R2 keys of organization logos: `logo/<userId>.<ext>`. */
+const LOGO_KEY_PATTERN = /^logo\/[A-Za-z0-9_-]+\.[A-Za-z0-9]{1,5}$/;
+
 export const logoKeyQuerySchema = z.object({
-  key: z.string({ error: 'Missing key' }).min(1, 'Missing key'),
+  key: z
+    .string({ error: 'Missing key' })
+    .min(1, 'Missing key')
+    .regex(LOGO_KEY_PATTERN, 'Invalid logo key'),
 });
