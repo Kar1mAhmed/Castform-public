@@ -122,25 +122,23 @@ export async function updateAgent(accountId: string, input: UpdateAgentInput): P
     );
   }
 
+  // Reconcile the Vapi booking tool with the desired state. Comparing against
+  // the merged agent (not the raw patch) means a partial update that omits
+  // `tool` leaves an existing booking tool alone.
+  const wantsBookingTool = merged.tool === BOOK_MEETING_TOOL;
   let vapiToolId = current.vapi_tool_id;
-  let toolIds: string[] = vapiToolId ? [vapiToolId] : [];
 
-  const toolChanged = current.tool !== changes.tool;
-  if (toolChanged) {
-    if (current.vapi_tool_id && changes.tool !== BOOK_MEETING_TOOL) {
-      // Tool removed.
-      await vapi.tools.delete(current.vapi_tool_id).catch((error) => {
-        logger.warn('Failed to delete Vapi booking tool', { toolId: current.vapi_tool_id, error });
-      });
-      vapiToolId = null;
-      toolIds = [];
-    } else if (!current.vapi_tool_id && changes.tool === BOOK_MEETING_TOOL) {
-      // Tool added.
-      const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl(), 'update'));
-      vapiToolId = tool.id;
-      toolIds = [vapiToolId];
-    }
+  if (!wantsBookingTool && vapiToolId) {
+    const staleToolId = vapiToolId;
+    await vapi.tools.delete(staleToolId).catch((error) => {
+      logger.warn('Failed to delete Vapi booking tool', { toolId: staleToolId, error });
+    });
+    vapiToolId = null;
+  } else if (wantsBookingTool && !vapiToolId) {
+    const tool = await vapi.tools.create(buildBookMeetingTool(accountId, apiBaseUrl(), 'update'));
+    vapiToolId = tool.id;
   }
+  const toolIds = vapiToolId ? [vapiToolId] : [];
 
   const prompt = buildSystemPrompt(merged, 'update');
   await vapi.assistants.update(current.id, buildAssistantPayload(merged, prompt, toolIds));
