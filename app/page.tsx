@@ -5,7 +5,7 @@ import Header from './components/landing/Header';
 import Hero from './components/landing/Hero';
 import HowItWorks from './components/landing/HowItWorks';
 import Pricing from './components/landing/Pricing';
-import Testimonials from './components/landing/Testimonials';
+import UseCases from './components/landing/UseCases';
 import { AuthDialogProvider } from './components/landing/AuthDialogProvider';
 
 export default function LandingPage() {
@@ -22,8 +22,8 @@ export default function LandingPage() {
         <Hero />
         <Features />
         <HowItWorks />
+        <UseCases />
         <Pricing />
-        <Testimonials />
         <CTA />
       </main>
       <Footer />
