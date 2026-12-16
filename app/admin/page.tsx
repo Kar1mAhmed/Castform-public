@@ -4,52 +4,24 @@ import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-// Badge component removed - using inline styling instead
 import { 
   Users, 
   Phone, 
   MessageSquare, 
-  CreditCard, 
   Search, 
   Loader2, 
-  Eye, 
-  Calendar,
   DollarSign,
   UserCheck,
   Shield,
   UserX
 } from 'lucide-react'
-
-interface AdminUser {
-  id: string
-  name: string
-  email: string
-  created_at: string
-  subscription_status: string | null
-  subscription_end: string | null
-  can_make_calls: boolean | null
-  stripe_customer_id: string | null
-  agent_count: number
-  call_count: number
-  contact_count: number
-  phone_number_count: number
-  total_call_cost: number
-}
-
-interface AdminStats {
-  total_users: number
-  active_subscribers: number
-  total_agents: number
-  total_calls: number
-  total_contacts: number
-  total_revenue: number
-}
+import { getErrorMessage, isApiError } from '@/lib/api-client'
+import { adminApi, type AdminStats, type AdminUser } from '@/features/admin/api'
 
 export default function AdminPage() {
   const [users, setUsers] = useState<AdminUser[]>([])
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [credentials, setCredentials] = useState({ username: '', password: '' })
@@ -76,8 +48,7 @@ export default function AdminPage() {
             // Session expired
             localStorage.removeItem('admin_session')
           }
-        } catch (error) {
-          console.error('Error parsing admin session:', error)
+        } catch {
           localStorage.removeItem('admin_session')
         }
       }
@@ -88,22 +59,12 @@ export default function AdminPage() {
 
   const loadAdminData = async (username: string, password: string) => {
     try {
-      const response = await fetch('/api/admin/users', {
-        headers: {
-          'Authorization': `Basic ${btoa(`${username}:${password}`)}`
-        }
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to load admin data')
-      }
-
-      const data = await response.json() as { users: AdminUser[], stats: AdminStats }
+      const data = await adminApi.overview({ username, password })
       setUsers(data.users)
       setStats(data.stats)
-      setLoading(false)
-    } catch (err) {
-      console.error('Error loading admin data:', err)
+    } catch {
+      // Keep the previous data; the dashboard stays usable.
+    } finally {
       setLoading(false)
     }
   }
@@ -111,22 +72,7 @@ export default function AdminPage() {
   const authenticate = async () => {
     try {
       setAuthError('')
-      const response = await fetch('/api/admin/users', {
-        headers: {
-          'Authorization': `Basic ${btoa(`${credentials.username}:${credentials.password}`)}`
-        }
-      })
-
-      if (response.status === 401) {
-        setAuthError('Invalid username or password')
-        return
-      }
-
-      if (!response.ok) {
-        throw new Error('Authentication failed')
-      }
-
-      const data = await response.json() as { users: AdminUser[], stats: AdminStats }
+      const data = await adminApi.overview(credentials)
       setUsers(data.users)
       setStats(data.stats)
       setIsAuthenticated(true)
@@ -140,8 +86,9 @@ export default function AdminPage() {
       }
       localStorage.setItem('admin_session', JSON.stringify(adminSession))
     } catch (err) {
-      setAuthError('Authentication failed')
-      console.error('Auth error:', err)
+      setAuthError(
+        isApiError(err) && err.status === 401 ? 'Invalid username or password' : 'Authentication failed',
+      )
     }
   }
 
@@ -166,28 +113,14 @@ export default function AdminPage() {
 
     setCancellingUserId(userId)
     try {
-      const response = await fetch('/api/admin/cancel-subscription', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Basic ${btoa(`${credentials.username}:${credentials.password}`)}`
-        },
-        body: JSON.stringify({ userId })
-      })
-
-      const result = await response.json() as { error?: string; success?: boolean; message?: string }
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to cancel subscription')
-      }
+      await adminApi.cancelSubscription(credentials, userId)
 
       // Refresh the data from server to get updated Stripe status
       await loadAdminData(credentials.username, credentials.password)
 
       alert(`Successfully cancelled subscription for ${userName}`)
     } catch (error) {
-      console.error('Error cancelling subscription:', error)
-      alert(`Failed to cancel subscription: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      alert(`Failed to cancel subscription: ${getErrorMessage(error, 'Unknown error')}`)
     } finally {
       setCancellingUserId(null)
     }

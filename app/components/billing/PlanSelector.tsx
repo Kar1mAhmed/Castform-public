@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Check, Star, Zap, Crown, Building } from 'lucide-react';
 import { toast } from 'sonner';
-import type { PlanFeatures } from '@/lib/plans';
+import type { PlanWithPrice } from '@/features/billing/api';
 
 interface PlanSelectorProps {
-  plans: Array<{ key: string; plan: PlanFeatures; productId: string; priceId: string }>;
+  plans: PlanWithPrice[];
   currentPlanKey: string | null;
   onPlanSelect: (planKey: string, priceId: string) => Promise<void>;
   isLoading?: boolean;
@@ -41,8 +41,7 @@ export default function PlanSelector({ plans, currentPlanKey, onPlanSelect, isLo
     setSelectedPlan(planKey);
     try {
       await onPlanSelect(planKey, priceId);
-    } catch (error) {
-      console.error('Error selecting plan:', error);
+    } catch {
       toast.error('Failed to select plan. Please try again.');
     } finally {
       setSelectedPlan(null);
@@ -51,7 +50,7 @@ export default function PlanSelector({ plans, currentPlanKey, onPlanSelect, isLo
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {plans.map(({ key, plan, productId, priceId }) => {
+      {plans.map(({ key, plan, priceId }) => {
         const Icon = planIcons[key as keyof typeof planIcons];
         const isCurrentPlan = key === currentPlanKey;
         const isSelecting = selectedPlan === key;

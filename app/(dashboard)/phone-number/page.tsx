@@ -1,26 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectItemWithDescription, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Info, Phone, Bot, Settings, CheckCircle, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
-import { useApiClient } from '@/lib/api-client';
-import { Agent } from '@/lib/types';
-
-interface PhoneNumber {
-  id: string;
-  name: string;
-  number: string;
-  inbound_agent_id?: string;
-}
+import { getErrorMessage } from '@/lib/api-client';
+import { useAgents } from '@/features/agents/hooks/useAgents';
+import { usePhoneNumber } from '@/features/phone-numbers/hooks/usePhoneNumber';
+import { describeConnectError } from '@/features/phone-numbers/lib/errors';
 
 export default function PhoneNumberPage() {
-  const [phoneNumber, setPhoneNumber] = useState<PhoneNumber | null>(null);
-  const [agents, setAgents] = useState<Agent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { phoneNumber, isLoading: isLoadingNumber, connect, disconnect, setInboundAgent } = usePhoneNumber();
+  const { agents, isLoading: isLoadingAgents } = useAgents();
+  const isLoading = isLoadingNumber || isLoadingAgents;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUpdatingAgent, setIsUpdatingAgent] = useState(false);
 
@@ -28,71 +23,15 @@ export default function PhoneNumberPage() {
   const [twilioAccountSid, setTwilioAccountSid] = useState('');
   const [number, setNumber] = useState('');
   const [twilioAuthToken, setTwilioAuthToken] = useState('');
-  const { get, post, patch, delete: deleteMethod } = useApiClient();
-
-  useEffect(() => {
-    // Fetch the connected phone number and agents when the component mounts
-    const fetchData = async () => {
-      setIsLoading(true);
-      try {
-        // Fetch phone number
-        const phoneRes = await get('/api/phone-numbers');
-        if (phoneRes.ok) {
-          const phoneData = await phoneRes.json() as PhoneNumber;
-          setPhoneNumber(phoneData);
-        } else {
-          setPhoneNumber(null);
-        }
-
-        // Fetch agents
-        const agentsRes = await get('/api/agents');
-        if (agentsRes.ok) {
-          const agentsData = await agentsRes.json() as Agent[];
-          setAgents(agentsData);
-        }
-      } catch (error) {
-        console.error('Failed to fetch data:', error);
-        setPhoneNumber(null);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
 
   const handleConnectNumber = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const res = await post('/api/phone-numbers', {
-        name,
-        twilioAccountSid,
-        twilioAuthToken,
-        number,
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json() as { error?: string; message?: any; details?: any };
-        let errorMessage = 'Failed to connect phone number. Please check the details and try again.';
-
-        if (typeof errorData.message === 'string') {
-          errorMessage = errorData.message;
-        } else if (Array.isArray(errorData.message) && errorData.message.length > 1 && typeof errorData.message[1] === 'object') {
-          errorMessage = errorData.message[1].message || errorMessage;
-        } else if (errorData.error) {
-          errorMessage = errorData.error;
-        }
-
-        throw new Error(errorMessage);
-      }
-
-      const newPhoneNumber = await res.json() as PhoneNumber;
-      setPhoneNumber(newPhoneNumber);
+      await connect({ name, twilioAccountSid, twilioAuthToken, number });
       toast.success('Phone number connected successfully!');
-    } catch (error: any) {
-        toast.error('Connection Failed', {
-            description: error.message || 'An unexpected error occurred. Please try again.',
-        });
+    } catch (error) {
+      toast.error('Connection Failed', { description: describeConnectError(error) });
     } finally {
       setIsSubmitting(false);
     }
@@ -101,17 +40,10 @@ export default function PhoneNumberPage() {
   const handleDisconnectNumber = async () => {
     setIsSubmitting(true);
     try {
-      const res = await deleteMethod('/api/phone-numbers');
-
-      if (!res.ok) {
-        const errorData = await res.json() as { error?: string };
-        throw new Error(errorData.error || 'Failed to disconnect phone number');
-      }
-
-      setPhoneNumber(null);
+      await disconnect();
       toast.success('Phone number disconnected successfully!');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'An unexpected error occurred.');
+      toast.error(getErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -120,27 +52,16 @@ export default function PhoneNumberPage() {
   const handleAgentAssignment = async (agentId: string | null) => {
     setIsUpdatingAgent(true);
     try {
-      const res = await patch('/api/phone-numbers', {
-        inbound_agent_id: agentId
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json() as { error?: string };
-        throw new Error(errorData.error || 'Failed to update inbound agent');
-      }
-
-      setPhoneNumber(prev => prev ? { ...prev, inbound_agent_id: agentId || undefined } : null);
+      await setInboundAgent(agentId);
       toast.success(agentId ? 'Inbound agent assigned successfully!' : 'Inbound agent removed successfully!');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'An unexpected error occurred.');
+      toast.error(getErrorMessage(error));
     } finally {
       setIsUpdatingAgent(false);
     }
   };
 
-
-
-    const selectedAgent = agents.find(agent => agent.id === phoneNumber?.inbound_agent_id);
+  const selectedAgent = agents.find(agent => agent.id === phoneNumber?.inbound_agent_id);
 
   const TwilioInstructions = () => (
     <div className="flex items-start p-4 mt-6 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-500/30">

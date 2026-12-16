@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { Toaster, toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 
 import ContactsTable from '@/components/contacts/ContactsTable'
 
@@ -14,30 +13,27 @@ import CsvImportModal from '@/components/contacts/CsvImportModal';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import BatchCallModal from '@/components/contacts/BatchCallModal';
 import AgentSelectionModal from '@/components/dashboard/AgentSelectionModal';
-import type { ContactList, Contact } from '@/lib/types'
-import { useApiClient } from '@/lib/api-client'
+import type { Contact } from '@/lib/types'
+import { getErrorMessage } from '@/lib/api-client'
+import { contactsApi, type ContactInput } from '@/features/contacts/api'
+import { useContactLists, useContacts } from '@/features/contacts/hooks/useContacts'
+import { callsApi } from '@/features/calls/api'
+import { getCallerPhoneNumberId } from '@/features/calls/lib/caller-number'
 
 export const runtime = 'edge';
 
 export default function ContactsPage() {
-  console.log('👥 Contact management loading faster than a speed-dial champions!')
-  
   // State management
-  const [contactLists, setContactLists] = useState<ContactList[]>([]);
-  const [contacts, setContacts] = useState<Contact[]>([]);
+  const { lists: contactLists } = useContactLists();
   const [selectedListId, setSelectedListId] = useState<number | null>(null);
+  const { contacts, reload: reloadContacts } = useContacts(selectedListId);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const [isAgentModalOpen, setAgentModalOpen] = useState(false);
   const [isBatchCallModalOpen, setBatchCallModalOpen] = useState(false);
-  const { get, post, put, delete: deleteMethod } = useApiClient();
-
-  // Loading state for lists
-  const [isFetchingLists, setIsFetchingLists] = useState(true);
 
   // Modal states
-
   const [isAddContactModalOpen, setAddContactModalOpen] = useState(false);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [showDeleteContactModal, setShowDeleteContactModal] = useState(false);
@@ -47,53 +43,15 @@ export default function ContactsPage() {
   const [callHistoryContact, setCallHistoryContact] = useState<Contact | null>(null);
 
   // Form states
-
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const fetchContactLists = useCallback(async () => {
-    setIsFetchingLists(true);
-    try {
-      const response = await get('/api/contacts');
-      if (!response.ok) throw new Error('Failed to fetch contact lists');
-      const data: ContactList[] = await response.json();
-      setContactLists(data);
-      setIsFetchingLists(false);
-      if (data.length > 0 && selectedListId === null) {
-        const firstList = data[0];
-        if (firstList && typeof firstList.id === 'number') {
-          setSelectedListId(firstList.id);
-        }
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  }, [selectedListId]);
-
+  // Select the first list once the lists are loaded.
   useEffect(() => {
-    if (!isFetchingLists) return;
-  }, [isFetchingLists]);
-
-  const fetchContacts = useCallback(async (listId: number) => {
-    try {
-      const response = await get(`/api/contacts?listId=${listId}`);
-      if (!response.ok) throw new Error('Failed to fetch contacts');
-      const data: Contact[] = await response.json();
-      setContacts(data);
-    } catch (error) {
-      console.error(error);
+    if (selectedListId === null && typeof contactLists[0]?.id === 'number') {
+      setSelectedListId(contactLists[0].id);
     }
-  }, []);
-
-  useEffect(() => {
-    fetchContactLists();
-  }, [fetchContactLists]);
-
-  useEffect(() => {
-    if (selectedListId !== null) {
-      fetchContacts(selectedListId);
-    }
-  }, [selectedListId, fetchContacts]);
+  }, [contactLists, selectedListId]);
 
   const handleOpenEditModal = (contact: Contact) => {
     setEditingContact(contact);
@@ -109,39 +67,30 @@ export default function ContactsPage() {
     if (!contactData.id) return;
     setIsLoading(true);
     try {
-      const response = await put(`/api/contacts/${contactData.id}`, contactData);
-      if (!response.ok) throw new Error('Failed to update contact');
+      await contactsApi.update(contactData);
       toast.success('Contact updated successfully!');
       handleCloseEditModal();
-      fetchContacts(selectedListId!);
+      void reloadContacts();
     } catch (error) {
-      console.error(error);
-      toast.error('Failed to update contact.');
+      toast.error(getErrorMessage(error, 'Failed to update contact.'));
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleAddContact = async (contactData: { name: string; phone_number: string; email: string | null; info: string }) => {
+  const handleAddContact = async (contactData: ContactInput) => {
     if (selectedListId === null) {
       toast.error('No contact list selected.');
       return;
     }
     setIsLoading(true);
     try {
-      const response = await post('/api/contacts', { ...contactData, list_id: selectedListId });
-
-      if (response.ok) {
-        toast.success('Contact added successfully!');
-        if (selectedListId !== null) fetchContacts(selectedListId);
-        setAddContactModalOpen(false);
-      } else {
-        const errorData = await response.json() as { error?: string };
-        toast.error(errorData.error || 'Failed to add contact');
-      }
+      await contactsApi.create(selectedListId, contactData);
+      toast.success('Contact added successfully!');
+      void reloadContacts();
+      setAddContactModalOpen(false);
     } catch (error) {
-      console.error('Failed to add contact:', error);
-      toast.error('An unexpected error occurred.');
+      toast.error(getErrorMessage(error, 'Failed to add contact'));
     } finally {
       setIsLoading(false);
     }
@@ -166,26 +115,15 @@ export default function ContactsPage() {
   };
 
   const handleSelectContact = (contactId: string, checked: boolean) => {
-    setSelectedContacts(prev => 
+    setSelectedContacts(prev =>
       checked ? [...prev, contactId] : prev.filter(id => id !== contactId)
     );
   };
-
-
-
-
-
 
   const handleDeleteContact = (contact: Contact) => {
     setEditingContact(contact);
     setShowDeleteContactModal(true);
   };
-
-  interface BulkDeleteResult {
-    success: boolean;
-    deletedCount: number;
-    error?: string;
-  }
 
   const handleBatchDelete = (contactIds: string[]) => {
     if (contactIds.length > 0) {
@@ -194,28 +132,21 @@ export default function ContactsPage() {
   };
 
   const confirmBatchDelete = async () => {
+    if (typeof selectedList?.id !== 'number') return;
     setIsLoading(true);
     setShowBatchDeleteModal(false);
     try {
-      const payload = { contactIds: selectedContacts, contactListId: selectedList!.id };
-      console.log('Sending payload for bulk delete:', payload);
-
-      const response = await deleteMethod('/api/contacts/bulk', payload);
-
-      const result: BulkDeleteResult = await response.json();
-
-      if (response.ok && result.success && typeof result.deletedCount === 'number') {
-        toast.success(`${result.deletedCount} contacts deleted successfully.`);
-        if (selectedList?.id) {
-          fetchContacts(selectedList.id); // Refresh contacts
-        }
-        setSelectedContacts([]); // Clear selection
-      } else {
+      const result = await contactsApi.bulkDelete(selectedContacts, selectedList.id);
+      if (!result.success || typeof result.deletedCount !== 'number') {
         throw new Error(result.error || 'Failed to delete contacts');
       }
+      toast.success(`${result.deletedCount} contacts deleted successfully.`);
+      void reloadContacts();
+      setSelectedContacts([]);
     } catch (error) {
-      console.error('Batch delete error:', error);
-      toast.error((error as Error).message);
+      toast.error(getErrorMessage(error, 'Failed to delete contacts'));
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -230,7 +161,6 @@ export default function ContactsPage() {
   };
 
   const handleBatchCall = () => {
-    console.log('handleBatchCall triggered. Selected contacts:', selectedContacts);
     setBatchCallModalOpen(true);
   };
 
@@ -239,20 +169,8 @@ export default function ContactsPage() {
 
     setIsLoading(true);
     try {
-      const phoneRes = await get('/api/phone-numbers');
-      if (!phoneRes.ok) {
-        if (phoneRes.status === 404) {
-          throw new Error('Please connect a phone number in settings before making a call.');
-        }
-        throw new Error('Failed to fetch your connected phone number.');
-      }
-      const { id: phoneNumberId } = await phoneRes.json() as { id: string };
-
-
-
-
-
-      const payload = {
+      const phoneNumberId = await getCallerPhoneNumberId();
+      await callsApi.start({
         agentId,
         phoneNumberId,
         contact: {
@@ -263,23 +181,11 @@ export default function ContactsPage() {
           info: selectedContact.info,
           list_id: selectedContact.list_id,
         },
-      };
-
-      console.log('About to send payload:', payload);
-      console.log('Stringified payload:', JSON.stringify(payload));
-
-      const callRes = await post('/api/calls', payload);
-
-      if (!callRes.ok) {
-        const errorData = await callRes.json() as { error?: string };
-        throw new Error(errorData.error || 'Failed to initiate call');
-      }
-
+      });
       toast.success('Call initiated successfully!');
       setAgentModalOpen(false);
     } catch (error) {
-      console.error('Error initiating call:', error);
-      toast.error(error instanceof Error ? error.message : 'An unexpected error occurred.');
+      toast.error(getErrorMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -289,15 +195,13 @@ export default function ContactsPage() {
     if (!editingContact) return;
     setIsLoading(true);
     try {
-      const response = await deleteMethod(`/api/contacts/${editingContact.id}`);
-      if (!response.ok) throw new Error('Failed to delete contact');
+      await contactsApi.remove(editingContact.id);
       toast.success('Contact deleted successfully!');
       setShowDeleteContactModal(false);
       setEditingContact(null);
-      if (selectedListId) fetchContacts(selectedListId);
+      void reloadContacts();
     } catch (error) {
-      console.error(error);
-      toast.error('Failed to delete contact.');
+      toast.error(getErrorMessage(error, 'Failed to delete contact.'));
     } finally {
       setIsLoading(false);
     }
@@ -400,7 +304,7 @@ export default function ContactsPage() {
         listId={selectedListId || 0}
         onImportComplete={() => {
           if (selectedListId) {
-            fetchContacts(selectedListId);
+            void reloadContacts();
           }
         }}
       />

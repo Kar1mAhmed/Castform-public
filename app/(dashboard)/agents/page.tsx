@@ -1,50 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import AgentModal from '@/components/agents/AgentModal';
 import ConfirmationModal from '@/components/agents/ConfirmationModal';
-import { Agent } from '@/lib/types';
-import { PlusCircle, Edit, Trash2, Bot, BrainCircuit, Mic, Ear, Calendar } from 'lucide-react';
-import { useApiClient } from '@/lib/api-client';
+import type { Agent } from '@/lib/types';
+import { getErrorMessage } from '@/lib/api-client';
+import { useAgents } from '@/features/agents/hooks/useAgents';
+import { PlusCircle, Edit, Trash2, Bot, BrainCircuit, Mic, Ear } from 'lucide-react';
 
 export default function AgentsPage() {
   const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
-  const [agents, setAgents] = useState<Agent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const { get, delete: deleteMethod } = useApiClient();
-
-  useEffect(() => {
-    const fetchAgents = async () => {
-      try {
-        setIsLoading(true);
-        const response = await get('/api/agents');
-        if (!response.ok) {
-          throw new Error('Failed to fetch agents');
-        }
-        const data = await response.json() as Agent[];
-        setAgents(data);
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchAgents();
-  }, []);
+  const { agents, isLoading, error, upsertAgent, deleteAgent } = useAgents();
 
   const handleAgentSaved = (savedAgent: Agent) => {
-    if (selectedAgent) {
-      // Editing existing agent
-      setAgents(prevAgents => prevAgents.map(agent => agent.id === savedAgent.id ? savedAgent : agent));
-    } else {
-      // Creating new agent
-      setAgents(prevAgents => [savedAgent, ...prevAgents]);
-    }
+    upsertAgent(savedAgent);
     setSelectedAgent(null);
   };
 
@@ -67,16 +40,11 @@ export default function AgentsPage() {
     if (!selectedAgent) return;
 
     try {
-      const response = await deleteMethod(`/api/agents?id=${selectedAgent.id}`);
-
-      if (!response.ok) {
-        throw new Error('Failed to delete agent');
-      }
-
-      setAgents(prevAgents => prevAgents.filter(agent => agent.id !== selectedAgent.id));
+      await deleteAgent(selectedAgent.id);
+      toast.success('Agent deleted');
       closeDeleteModal();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Failed to delete agent'));
     }
   };
 
