@@ -22,7 +22,7 @@ function goToDashboard() {
 }
 
 export default function OnboardingBillingPage() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const email = session?.user?.email;
   const firstName = session?.user?.name?.split(' ')[0];
 
@@ -34,7 +34,11 @@ export default function OnboardingBillingPage() {
   const checkoutRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!email) return;
+    if (!email) {
+      // Nothing to look up without a signed-in email; don't leave the skeleton up.
+      if (status !== 'loading') setLoading(false);
+      return;
+    }
     (async () => {
       try {
         const response = await fetch('/api/team/pending-invitations');
@@ -48,7 +52,7 @@ export default function OnboardingBillingPage() {
         setLoading(false);
       }
     })();
-  }, [email]);
+  }, [email, status]);
 
   const selectPlan = (planKey: string) => {
     setSelectedPlan(planKey);
