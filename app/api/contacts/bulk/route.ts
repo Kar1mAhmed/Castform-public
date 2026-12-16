@@ -89,7 +89,7 @@ export async function DELETE(req: NextRequest) {
             return NextResponse.json({ success: false, error: 'Failed to delete contacts' }, { status: 500 });
         }
 
-        return NextResponse.json({ success: true, deletedCount: placeholders.length });
+        return NextResponse.json({ success: true, deletedCount: meta.changes ?? 0 });
 
     } catch (error) {
         console.error('Error deleting contacts:', error);
