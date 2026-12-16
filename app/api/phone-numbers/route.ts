@@ -1,4 +1,4 @@
-import { handle, ok, parseJson, requireContext, requireSession } from '@/server/http';
+import { handle, ok, parseJson, requireContext } from '@/server/http';
 import { connectPhoneNumberSchema, updatePhoneNumberSchema } from '@/server/validation/phone-number.schema';
 import * as phoneNumberService from '@/server/services/phone-number.service';
 import { withEligibilityErrors } from '@/server/services/call-eligibility';
@@ -24,8 +24,7 @@ export const PATCH = handle(async (req) => {
   return ok(await phoneNumberService.setInboundAgent(accountId, inbound_agent_id));
 });
 
-export const DELETE = handle(async () => {
-  // NOTE: scoped to the signed-in user, not the active (team) account.
-  const session = await requireSession();
-  return ok(await phoneNumberService.disconnectPhoneNumber(session.user.id));
+export const DELETE = handle(async (req) => {
+  const { accountId } = await requireContext(req);
+  return ok(await phoneNumberService.disconnectPhoneNumber(accountId));
 });
