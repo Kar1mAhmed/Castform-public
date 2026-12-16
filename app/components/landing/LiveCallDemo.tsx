@@ -70,7 +70,7 @@ export default function LiveCallDemo() {
           </div>
           <span
             className={cn(
-              'tabular inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors',
+              'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors',
               finished ? 'border-border text-muted-foreground' : 'border-accent/40 bg-accent/15 text-foreground',
             )}
           >
