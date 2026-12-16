@@ -1,0 +1,69 @@
+/**
+ * Password hashing with PBKDF2-SHA256 via the Web Crypto API (works on the
+ * Cloudflare edge runtime).
+ *
+ * Stored format: base64(salt[16] || derivedKey[32]).
+ */
+const SALT_BYTES = 16;
+const ITERATIONS = 100_000;
+const KEY_BITS = 256;
+
+async function deriveKey(password: string, salt: Uint8Array): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), { name: 'PBKDF2' }, false, [
+    'deriveBits',
+  ]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' },
+    key,
+    KEY_BITS,
+  );
+  return new Uint8Array(bits);
+}
+
+/** Hashes a password with a fresh random salt. */
+export async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+  const derived = await deriveKey(password, salt);
+
+  const combined = new Uint8Array(salt.length + derived.length);
+  combined.set(salt);
+  combined.set(derived, salt.length);
+  return btoa(String.fromCharCode(...combined));
+}
+
+/** Verifies a password against a hash produced by `hashPassword`. */
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  try {
+    const combined = Uint8Array.from(atob(hash), (char) => char.charCodeAt(0));
+    const salt = combined.slice(0, SALT_BYTES);
+    const storedHash = combined.slice(SALT_BYTES);
+    const derivedHash = await deriveKey(password, salt);
+
+    if (derivedHash.length !== storedHash.length) return false;
+    for (let i = 0; i < derivedHash.length; i++) {
+      if (derivedHash[i] !== storedHash[i]) return false;
+    }
+    return true;
+  } catch {
+    // Malformed stored hash.
+    return false;
+  }
+}
+
+/** Generates a random 256-bit token, hex encoded (for verification / reset links). */
+export function generateSecureToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** True when the ISO timestamp is in the past. */
+export function isTokenExpired(expiresAt: string): boolean {
+  return new Date() > new Date(expiresAt);
+}
+
+/** ISO timestamp `hoursFromNow` hours in the future (default 1 hour). */
+export function generateTokenExpiry(hoursFromNow: number = 1): string {
+  const expiry = new Date();
+  expiry.setHours(expiry.getHours() + hoursFromNow);
+  return expiry.toISOString();
+}
