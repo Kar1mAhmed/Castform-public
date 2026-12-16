@@ -1,6 +1,5 @@
 import { Phone, Plus, Search, Trash2, Upload } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button, Input } from '@/components/ui';
 import type { ContactList } from '@/lib/types';
 
 interface ContactsToolbarProps {
@@ -31,16 +30,16 @@ export function ContactsToolbar({
     <div className="space-y-4 p-4 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{list.name}</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">{contactCount} contacts</p>
+          <h2 className="text-lg font-semibold text-foreground">{list.name}</h2>
+          <p className="text-sm text-muted-foreground">{contactCount} contacts</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={onImport}>
-            <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Upload className="h-4 w-4" aria-hidden="true" />
             Import CSV
           </Button>
           <Button onClick={onAddContact}>
-            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Add Contact
           </Button>
         </div>
@@ -52,7 +51,7 @@ export function ContactsToolbar({
             Search contacts
           </label>
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <Input
@@ -76,19 +75,19 @@ export function ContactsToolbar({
                 : undefined
             }
           >
-            <Phone className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Phone className="h-4 w-4" aria-hidden="true" />
             Batch Call{selectedCount > 0 && ` (${selectedCount})`}
           </Button>
           {selectedCount > 0 && (
             <Button onClick={onBatchDelete} size="sm" variant="destructive">
-              <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
               Delete ({selectedCount})
             </Button>
           )}
         </div>
       </div>
       {selectedCount === 0 && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-muted-foreground">
           Select contacts in the table to call or delete them in bulk.
         </p>
       )}

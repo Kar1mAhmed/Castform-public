@@ -2,13 +2,23 @@
 
 import { useState } from 'react';
 import { Phone } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+} from '@/components/ui';
 import type { Contact } from '@/lib/types';
 import type { CallWithDetails } from '@/features/calls/api';
 import { useContactCalls } from '@/features/calls/hooks/useCalls';
 import { CallsTable } from '@/features/calls/components/CallsTable';
 import { TranscriptDialog } from '@/features/calls/components/TranscriptDialog';
-import { EmptyState, ErrorState, LoadingBlock, Modal } from '@/features/shared/ui';
+import { ErrorState, LoadingBlock } from '@/features/shared/ui';
 
 interface CallHistoryModalProps {
   show: boolean;
@@ -22,33 +32,39 @@ export default function CallHistoryModal({ show, contact, onClose }: CallHistory
 
   return (
     <>
-      <Modal
-        open={show}
-        onOpenChange={(open) => !open && onClose()}
-        size="xl"
-        title="Call History"
-        description={contact ? `${contact.name} (${contact.phone_number})` : undefined}
-        footer={
-          <Button onClick={onClose} variant="outline">
-            Close
-          </Button>
-        }
-      >
-        {isLoading ? (
-          <LoadingBlock label="Loading call history..." />
-        ) : error ? (
-          <ErrorState title="Couldn't load call history" message={error} onRetry={reload} />
-        ) : calls.length > 0 ? (
-          <CallsTable calls={calls} variant="contact" onViewTranscript={setTranscriptCall} />
-        ) : (
-          <EmptyState
-            icon={Phone}
-            size="compact"
-            title="No calls found"
-            description="This contact hasn't been called yet."
-          />
-        )}
-      </Modal>
+      <Dialog open={show} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent size="xl" {...(contact ? {} : { 'aria-describedby': undefined })}>
+          <DialogHeader>
+            <DialogTitle>Call History</DialogTitle>
+            {contact && (
+              <DialogDescription>
+                {contact.name} ({contact.phone_number})
+              </DialogDescription>
+            )}
+          </DialogHeader>
+          <DialogBody>
+            {isLoading ? (
+              <LoadingBlock label="Loading call history..." />
+            ) : error ? (
+              <ErrorState title="Couldn't load call history" message={error} onRetry={reload} />
+            ) : calls.length > 0 ? (
+              <CallsTable calls={calls} variant="contact" onViewTranscript={setTranscriptCall} />
+            ) : (
+              <EmptyState
+                icon={Phone}
+                size="compact"
+                title="No calls found"
+                description="This contact hasn't been called yet."
+              />
+            )}
+          </DialogBody>
+          <DialogFooter>
+            <Button onClick={onClose} variant="outline">
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <TranscriptDialog call={transcriptCall} onClose={() => setTranscriptCall(null)} />
     </>
   );

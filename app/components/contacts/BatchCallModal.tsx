@@ -1,15 +1,25 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, Phone } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Phone } from 'lucide-react';
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Field,
+} from '@/components/ui';
 import type { Contact } from '@/lib/types';
 import { getErrorMessage } from '@/lib/api-client';
 import { callsApi, type BatchCallResult } from '@/features/calls/api';
 import { getCallerPhoneNumberId } from '@/features/calls/lib/caller-number';
 import { BatchCallResults } from '@/features/calls/components/BatchCallResults';
 import { useAgents } from '@/features/agents/hooks/useAgents';
-import { Field, Modal, NativeSelect, Spinner } from '@/features/shared/ui';
+import { NativeSelect } from '@/features/shared/ui';
 
 interface BatchCallModalProps {
   isOpen: boolean;
@@ -106,80 +116,67 @@ export default function BatchCallModal({
   const displayError = error || (agentsError ? 'Failed to load agents' : '');
 
   return (
-    <Modal
-      open={isOpen}
-      onOpenChange={(open) => !open && handleClose()}
-      dismissible={!isCalling}
-      title="Batch Call"
-      footer={
-        <>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Batch Call</DialogTitle>
+        </DialogHeader>
+        <DialogBody className="space-y-6">
+          {!result && (
+            <>
+              <section className="rounded-lg bg-muted p-4">
+                <h3 className="mb-2 text-sm font-medium text-foreground">
+                  Selected Contacts ({count})
+                </h3>
+                <ul className="max-h-32 space-y-1 overflow-y-auto text-sm text-muted-foreground">
+                  {selectedContacts.map((contact) => (
+                    <li key={contact.id}>
+                      {contact.name} - {contact.phone_number}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <Field label="Select Agent">
+                <NativeSelect
+                  id="batch-agent"
+                  value={selectedAgentId}
+                  onChange={(e) => setSelectedAgentId(e.target.value)}
+                  disabled={isCalling || isLoadingAgents}
+                >
+                  <option value="">
+                    {isLoadingAgents ? 'Loading agents...' : 'Select an agent...'}
+                  </option>
+                  {agents.map((agent) => (
+                    <option key={agent.id} value={agent.id}>
+                      {agent.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+            </>
+          )}
+
+          {displayError && <Alert variant="destructive" title={displayError} />}
+
+          {result && <BatchCallResults result={result} />}
+        </DialogBody>
+        <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={isCalling}>
             {result ? 'Close' : 'Cancel'}
           </Button>
           {!result && (
             <Button
               onClick={handleBatchCall}
-              disabled={isCalling || !selectedAgentId || count === 0}
+              disabled={!selectedAgentId || count === 0}
+              loading={isCalling}
             >
-              {isCalling ? (
-                <Spinner size="sm" label={null} className="mr-2 text-current" />
-              ) : (
-                <Phone className="mr-2 h-4 w-4" aria-hidden="true" />
-              )}
+              {!isCalling && <Phone className="h-4 w-4" aria-hidden="true" />}
               {isCalling ? 'Initiating Calls...' : `Call ${count} Contact${count !== 1 ? 's' : ''}`}
             </Button>
           )}
-        </>
-      }
-    >
-      <div className="space-y-6">
-        {!result && (
-          <>
-            <section className="rounded-lg bg-gray-50 p-4 dark:bg-gray-700">
-              <h3 className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-100">
-                Selected Contacts ({count})
-              </h3>
-              <ul className="max-h-32 space-y-1 overflow-y-auto text-sm text-gray-600 dark:text-gray-400">
-                {selectedContacts.map((contact) => (
-                  <li key={contact.id}>
-                    {contact.name} - {contact.phone_number}
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <Field id="batch-agent" label="Select Agent">
-              <NativeSelect
-                id="batch-agent"
-                value={selectedAgentId}
-                onChange={(e) => setSelectedAgentId(e.target.value)}
-                disabled={isCalling || isLoadingAgents}
-              >
-                <option value="">
-                  {isLoadingAgents ? 'Loading agents...' : 'Select an agent...'}
-                </option>
-                {agents.map((agent) => (
-                  <option key={agent.id} value={agent.id}>
-                    {agent.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-          </>
-        )}
-
-        {displayError && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20"
-          >
-            <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-500" aria-hidden="true" />
-            <p className="text-sm text-red-700 dark:text-red-400">{displayError}</p>
-          </div>
-        )}
-
-        {result && <BatchCallResults result={result} />}
-      </div>
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

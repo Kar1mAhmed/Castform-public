@@ -14,13 +14,8 @@ import type { ContactInput } from '@/features/contacts/api';
 import { useContactLists, useContacts } from '@/features/contacts/hooks/useContacts';
 import { useContactMutations } from '@/features/contacts/hooks/useContactMutations';
 import { useStartCall } from '@/features/calls/hooks/useStartCall';
-import {
-  ConfirmDialog,
-  EmptyState,
-  ErrorState,
-  ListSkeleton,
-  PageHeader,
-} from '@/features/shared/ui';
+import { ConfirmDialog, EmptyState, PageHeader } from '@/components/ui';
+import { ErrorState, ListSkeleton } from '@/features/shared/ui';
 
 export const runtime = 'edge';
 
@@ -110,9 +105,7 @@ export default function ContactsPage() {
 
   let content: React.ReactNode;
   if (lists.isLoading) {
-    content = (
-      <ListSkeleton rows={6} className="rounded-lg border border-gray-200 dark:border-gray-700" />
-    );
+    content = <ListSkeleton rows={6} className="rounded-xl border bg-card" />;
   } else if (lists.error) {
     content = (
       <ErrorState
@@ -127,7 +120,6 @@ export default function ContactsPage() {
         icon={ListPlus}
         title="No contact lists yet"
         description="A default contact list is created when you sign up. Once a list exists, its contacts appear here."
-        className="rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-700"
       />
     );
   } else {
@@ -156,7 +148,7 @@ export default function ContactsPage() {
   }
 
   return (
-    <div className="flex h-full min-w-0 flex-col space-y-6 p-4 sm:p-6">
+    <div className="flex h-full min-w-0 flex-col">
       <PageHeader title="Contacts" description="Manage your contacts for outreach campaigns." />
 
       <div className="min-h-0 flex-1">{content}</div>
