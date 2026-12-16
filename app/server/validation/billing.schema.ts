@@ -4,7 +4,8 @@ import { PLAN_KEYS } from '@/server/config/plans';
 /** POST /api/billing/subscribe */
 export const subscribeSchema = z.object({
   planKey: z.enum(PLAN_KEYS),
-  priceId: z.string().min(1, 'Price ID is required'),
+  /** Ignored: the price is derived from planKey on the server. */
+  priceId: z.string().optional(),
 });
 export type SubscribeInput = z.infer<typeof subscribeSchema>;
 

@@ -389,10 +389,17 @@ async function ensureStripeCustomer(
 /** Hosted Stripe Checkout for a plan subscription. */
 export async function createSubscriptionCheckout(
   user: BillingUser,
-  input: { planKey: PlanKey; priceId: string },
+  input: { planKey: PlanKey; priceId?: string },
 ): Promise<{ url: string }> {
   const plan = getPlanFeatures(input.planKey);
   if (!plan) throw new BadRequestError('Invalid plan');
+
+  // Always charge the plan's configured price: the client-sent priceId is
+  // only kept for API compatibility and must not decide what is billed.
+  const priceId = getPlanPriceId(input.planKey);
+  if (input.priceId && input.priceId !== priceId) {
+    logger.warn('Ignoring client-supplied priceId that does not match the plan', { planKey: input.planKey });
+  }
 
   const row = await billingRepo.findUserBilling(user.id);
   // First-time users (never had a Stripe customer) get a trial.
@@ -403,7 +410,7 @@ export async function createSubscriptionCheckout(
   const params: Stripe.Checkout.SessionCreateParams = {
     customer: customerId,
     payment_method_types: ['card'],
-    line_items: [{ price: input.priceId, quantity: 1 }],
+    line_items: [{ price: priceId, quantity: 1 }],
     mode: 'subscription',
     success_url: `${appUrl}/billing?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${appUrl}/billing`,
