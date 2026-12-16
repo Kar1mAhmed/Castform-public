@@ -1,6 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { toast } from 'sonner'
+import { getErrorMessage } from '@/lib/api-client'
+import { downloadCallRecording } from '@/features/calls/lib/recording'
 import { Button } from '@/components/ui/button'
 import { Search, Loader2, Phone, User, Clock, DollarSign, FileText, Download } from 'lucide-react'
 import type { CallWithDetails } from '@/features/calls/api'
@@ -43,27 +46,10 @@ export default function CallsPage() {
   }
 
   const handleDownloadRecording = async (call: CallWithDetails) => {
-    if (!call.recording_url) {
-      alert('No recording available for this call')
-      return
-    }
-
     try {
-      const response = await fetch(call.recording_url)
-      if (!response.ok) throw new Error('Failed to fetch recording')
-      
-      const blob = await response.blob()
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `call-${call.id}-recording.mp3`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
+      await downloadCallRecording(call)
     } catch (error) {
-      console.error('Error downloading recording:', error)
-      alert('Failed to download recording')
+      toast.error(getErrorMessage(error, 'Failed to download recording'))
     }
   }
 
