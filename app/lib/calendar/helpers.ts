@@ -30,29 +30,21 @@ export function hexToaArrayBuffer(hex: string): Uint8Array {
     return arr;
 }
 
+async function encryptToken(key: CryptoKey, plaintext: string): Promise<string> {
+    // AES-GCM must never reuse an IV with the same key, so every token gets its own.
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plaintext));
+    return `${arrayBufferToBase64(iv.buffer)}:${arrayBufferToBase64(encrypted)}`;
+}
+
 export async function encryptConnection(connection: CalendarConnection): Promise<Omit<CalendarConnection, 'accessToken' | 'refreshToken'> & { accessToken: string, refreshToken: string }> {
     const { env } = getRequestContext();
     const encryptionKey = await getEncryptionKey(env.ENCRYPTION_KEY);
-    
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const encoder = new TextEncoder();
-
-    const encryptedAccessToken = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv },
-        encryptionKey,
-        encoder.encode(connection.access_token)
-    );
-
-    const encryptedRefreshToken = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv },
-        encryptionKey,
-        encoder.encode(connection.refresh_token)
-    );
 
     return {
         ...connection,
-        accessToken: `${arrayBufferToBase64(iv.buffer)}:${arrayBufferToBase64(encryptedAccessToken)}`,
-        refreshToken: `${arrayBufferToBase64(iv.buffer)}:${arrayBufferToBase64(encryptedRefreshToken)}`,
+        accessToken: await encryptToken(encryptionKey, connection.access_token),
+        refreshToken: await encryptToken(encryptionKey, connection.refresh_token),
     };
 }
 
