@@ -1,8 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
-export { Skeleton };
-
 /** Placeholder rows for a table or list while it loads. */
 export function ListSkeleton({ rows = 5, className }: { rows?: number; className?: string }) {
   return (
