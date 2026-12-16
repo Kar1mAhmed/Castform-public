@@ -173,7 +173,7 @@ export function findLatestActiveSubscription(userId: string) {
 export function upsertSubscription(id: string, userId: string, status: string, currentPeriodEnd: string | null) {
   return execute(
     `INSERT OR REPLACE INTO subscriptions (id, user_id, status, current_period_end, updated_at)
-     VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+     VALUES (?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP)`,
     id,
     userId,
     status,
