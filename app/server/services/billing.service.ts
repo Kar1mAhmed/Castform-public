@@ -364,7 +364,8 @@ export async function createPaymentRetrySession(userId: string): Promise<{ url: 
           mode: 'payment',
           success_url: `${appUrl}/billing?payment_success=true`,
           cancel_url: `${appUrl}/billing?payment_canceled=true`,
-          metadata: { user_id: userId, payment_type: 'usage_retry' },
+          // billed_through lets the webhook mark exactly the paid calls as billed.
+          metadata: { user_id: userId, payment_type: 'usage_retry', billed_through: new Date().toISOString() },
         })
       : await stripe.checkout.sessions.create({
           customer: user.stripe_customer_id,

@@ -153,6 +153,22 @@ export function claimUnbilledCalls(userId: string) {
   );
 }
 
+/**
+ * Marks the user's priced, unbilled calls created up to `throughIso` as
+ * billed (after they were paid via a one-off checkout) and returns them.
+ * datetime() normalises both ISO and `YYYY-MM-DD HH:MM:SS` timestamps.
+ */
+export function markCallsBilledThrough(userId: string, throughIso: string) {
+  return queryAll<{ id: string; cost: number | null }>(
+    `UPDATE calls SET billing_status = 'billed'
+     WHERE user_id = ? AND billing_status = 'unbilled' AND cost IS NOT NULL
+       AND datetime(created_at) <= datetime(?)
+     RETURNING id, cost`,
+    userId,
+    throughIso,
+  );
+}
+
 /** D1 caps bound parameters per statement; stay well below it. */
 const MAX_IDS_PER_STATEMENT = 90;
 

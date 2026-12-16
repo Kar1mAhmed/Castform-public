@@ -39,6 +39,10 @@ async function userIdForCustomer(customer: string | { id: string } | null): Prom
 }
 
 async function onCheckoutSessionCompleted(session: Stripe.Checkout.Session) {
+  if (session.mode === 'payment' && session.metadata?.payment_type === 'usage_retry') {
+    return onUsageRetryPaid(session);
+  }
+
   const customerId = stripeId(session.customer);
   const subscriptionId = stripeId(session.subscription);
   if (!customerId || !subscriptionId) {
@@ -51,6 +55,40 @@ async function onCheckoutSessionCompleted(session: Stripe.Checkout.Session) {
 
   await billingRepo.setUserSubscriptionState(userId, 'active', true);
   logger.info('Subscription activated', { userId, subscriptionId });
+}
+
+/**
+ * A one-off checkout for outstanding usage was paid: mark the covered calls
+ * as billed so they are not invoiced again, and record the payment.
+ */
+async function onUsageRetryPaid(session: Stripe.Checkout.Session) {
+  if (session.payment_status !== 'paid') return;
+
+  const userId = await userIdForCustomer(session.customer);
+  if (!userId) return;
+  // Trust the customer mapping, not metadata alone.
+  if (session.metadata?.user_id && session.metadata.user_id !== userId) {
+    logger.warn('Usage retry checkout: metadata user does not match customer', { sessionId: session.id });
+    return;
+  }
+
+  const throughIso = session.metadata?.billed_through || unixToIso(session.created) || new Date().toISOString();
+  const calls = await billingRepo.markCallsBilledThrough(userId, throughIso);
+  const coveredCents = Math.round(calls.reduce((sum, call) => sum + (call.cost ?? 0), 0));
+  const paidCents = session.amount_total ?? 0;
+  if (coveredCents !== paidCents) {
+    logger.warn('Usage retry payment does not match covered calls', { userId, paidCents, coveredCents });
+  }
+
+  await billingRepo.upsertInvoice({
+    id: session.id,
+    userId,
+    type: 'usage',
+    amount: paidCents,
+    status: 'paid',
+    hostedInvoiceUrl: null,
+  });
+  logger.info('Outstanding usage paid', { userId, sessionId: session.id, calls: calls.length });
 }
 
 async function onInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
