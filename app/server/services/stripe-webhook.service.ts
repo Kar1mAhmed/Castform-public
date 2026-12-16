@@ -104,8 +104,11 @@ async function onSubscriptionUpdated(subscription: Stripe.Subscription) {
     unixToIso(getSubscriptionPeriodEnd(subscription)),
   );
 
-  const canMakeCalls = subscription.status === 'active';
-  await billingRepo.setUserSubscriptionState(userId, subscription.status, canMakeCalls);
+  // users.subscription_status uses 'active' for any usable subscription:
+  // middleware and call eligibility check for exactly 'active', so a
+  // trialing subscription must map to it or trial users get locked out.
+  const usable = subscription.status === 'active' || subscription.status === 'trialing';
+  await billingRepo.setUserSubscriptionState(userId, usable ? 'active' : subscription.status, usable);
   logger.info('Subscription updated', { userId, status: subscription.status });
 }
 
