@@ -11,7 +11,8 @@ export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { Modal, type ModalProps } from './Modal';
 export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { CardGridSkeleton, ListSkeleton, Skeleton } from './Skeleton';
-export { LoadingBlock, Spinner, type SpinnerProps } from './Spinner';
+export { LoadingBlock } from './LoadingBlock';
+export { Spinner, type SpinnerProps } from './Spinner';
 export { StatusPill, type StatusTone } from './StatusPill';
 export {
   Field,
