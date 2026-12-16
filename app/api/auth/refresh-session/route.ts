@@ -1,48 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { getUserById } from '@/lib/user';
+import { handle, ok, requireSession } from '@/server/http';
+import { getSubscriptionState } from '@/server/services/user.service';
 
 export const runtime = 'edge';
 
-export async function POST(req: NextRequest) {
-  try {
-    const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    console.log('🔄 Refreshing session for user:', session.user.id);
-
-    // Force refresh user data from database
-    const freshUserData = await getUserById(session.user.id);
-    
-    if (!freshUserData) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
-
-    // Update session data (this will be picked up by the session callback on next request)
-    const refreshedSession = {
-      ...session,
-      user: {
-        ...session.user,
-        subscription_status: freshUserData.subscription_status,
-        can_make_calls: freshUserData.can_make_calls,
-      }
-    };
-
-    console.log('✅ Session refreshed with subscription status:', freshUserData.subscription_status);
-
-    return NextResponse.json({
-      success: true,
-      subscription_status: freshUserData.subscription_status,
-      can_make_calls: freshUserData.can_make_calls,
-      message: 'Session refreshed successfully'
-    });
-  } catch (error) {
-    console.error('🚨 Session refresh error:', error);
-    return NextResponse.json({ 
-      error: 'Session refresh failed', 
-      details: error instanceof Error ? error.message : 'Unknown error' 
-    }, { status: 500 });
-  }
-} 
+/**
+ * Returns the user's current billing flags from the database. The session
+ * callback re-reads the same fields, so the client just refetches its session.
+ */
+export const POST = handle(async () => {
+  const session = await requireSession();
+  const state = await getSubscriptionState(session.user.id);
+  return ok({
+    success: true,
+    ...state,
+    message: 'Session refreshed successfully',
+  });
+});
