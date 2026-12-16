@@ -1,71 +1,65 @@
-"use client";
+import { Bot, CalendarCheck, FileText, PhoneIncoming, PhoneOutgoing, Users, type LucideIcon } from 'lucide-react';
 
-import React from 'react';
-import { motion } from 'framer-motion';
+interface Capability {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+}
 
-const CheckIcon = () => (
-  <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
-  </svg>
-);
-
-const features = [
+const capabilities: Capability[] = [
   {
-    name: 'AI-Powered Conversations',
-    description: 'Our agents understand context, handle complex queries, and hold natural, human-like conversations.',
-    subFeatures: ['Contextual understanding', 'Objection handling', 'Dynamic responses'],
+    icon: Bot,
+    title: 'Build voice agents',
+    description: 'Write the instructions, pick a voice and language, or start from a prompt template.',
   },
   {
-    name: 'Automated Scheduling',
-    description: 'Seamlessly connect to Google & Microsoft calendars to book meetings without any manual intervention.',
-    subFeatures: ['Real-time availability', 'Automated invites', 'Timezone detection'],
+    icon: PhoneOutgoing,
+    title: 'Call whole contact lists',
+    description: 'Import contacts from a CSV, choose an agent and launch a batch of outbound calls.',
   },
   {
-    name: 'Advanced Analytics',
-    description: 'Gain deep insights into your campaigns with a powerful, real-time analytics dashboard.',
-    subFeatures: ['Call performance tracking', 'Agent effectiveness metrics', 'Custom report exports'],
+    icon: PhoneIncoming,
+    title: 'Answer your phone number',
+    description: 'Connect a number and send inbound calls to the agent you choose.',
+  },
+  {
+    icon: CalendarCheck,
+    title: 'Book meetings during the call',
+    description: 'Agents check your Google Calendar and book the slot while the caller is still on the line.',
+  },
+  {
+    icon: FileText,
+    title: 'Review every conversation',
+    description: 'Each call is logged with its transcript, outcome and an AI summary.',
+  },
+  {
+    icon: Users,
+    title: 'Work as a team',
+    description: 'Invite teammates to your account to share agents, contacts and one bill.',
   },
 ];
 
 export default function Features() {
   return (
-    <section id="features" className="py-24 bg-gray-50 dark:bg-gray-800/50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="lg:text-center mb-16">
-          <h2 className="text-base text-primary font-semibold tracking-wide uppercase">Features</h2>
-          <p className="mt-2 text-3xl leading-8 font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-4xl">
-            A better way to do outreach
-          </p>
-          <p className="mt-4 max-w-2xl text-xl text-gray-500 dark:text-gray-400 lg:mx-auto">
-            Our platform is packed with powerful features designed to make your voice campaigns smarter and more effective.
+    <section id="product" className="scroll-mt-20 border-t bg-card py-20 sm:py-28">
+      <div className="container grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:gap-20">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <h2 className="text-display-sm sm:text-[2.5rem] sm:leading-[1.1]">The whole phone workflow, in one place.</h2>
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">
+            Castform covers the calls your team makes and takes: outreach, follow-ups, reception and scheduling.
           </p>
         </div>
 
-        <div className="mt-12">
-          <motion.div 
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.8 }}
-            className="grid gap-10 lg:grid-cols-3"
-          >
-            {features.map((feature) => (
-              <div key={feature.name} className="p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-lg">
-                <h3 className="text-2xl font-bold font-display text-gray-900 dark:text-white mb-4">{feature.name}</h3>
-                <p className="text-gray-600 dark:text-gray-300 mb-6">{feature.description}</p>
-                <ul className="space-y-3">
-                  {feature.subFeatures.map((subFeature) => (
-                    <li key={subFeature} className="flex items-center gap-3">
-                      <CheckIcon />
-                      <span className="text-gray-700 dark:text-gray-200">{subFeature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </motion.div>
-        </div>
+        <ul className="grid gap-x-10 sm:grid-cols-2">
+          {capabilities.map(({ icon: Icon, title, description }) => (
+            <li key={title} className="border-t py-7 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
+              <Icon className="h-5 w-5 text-primary" aria-hidden />
+              <h3 className="mt-4 text-lg font-bold">{title}</h3>
+              <p className="mt-2 leading-relaxed text-muted-foreground">{description}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
-} 
+}
