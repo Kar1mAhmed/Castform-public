@@ -1,12 +1,24 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+
 import type { AccessibleAccount } from '@/lib/types';
 import { useApiClient } from '@/lib/api-client';
 
+/**
+ * Active account ("context") for the dashboard.
+ *
+ * A user works either in their own account (`'personal'`) or in a team
+ * account they were invited to (`'team:<ownerId>'`). The choice is persisted
+ * in localStorage under `activeContext` and sent to the API by useApiClient.
+ */
+export const PERSONAL_CONTEXT = 'personal';
+const STORAGE_KEY = 'activeContext';
+
 interface ContextState {
-  activeContext: string; // 'personal' or 'team:owner_id'
+  /** `'personal'` or `'team:<ownerId>'`. */
+  activeContext: string;
   activeAccount: AccessibleAccount | null;
   accessibleAccounts: AccessibleAccount[];
   isLoading: boolean;
@@ -24,126 +36,77 @@ export function useActiveContext() {
   return context;
 }
 
-interface ContextProviderProps {
-  children: ReactNode;
+/** The context value that selects a given account. */
+export function contextValueFor(account: AccessibleAccount) {
+  return account.isOwner ? PERSONAL_CONTEXT : `team:${account.id}`;
 }
 
-export function ContextProvider({ children }: ContextProviderProps) {
-  const [activeContext, setActiveContext] = useState<string>('personal');
-  const [activeAccount, setActiveAccount] = useState<AccessibleAccount | null>(null);
+function findAccount(accounts: AccessibleAccount[], contextValue: string) {
+  if (contextValue === PERSONAL_CONTEXT) return accounts.find((account) => account.isOwner);
+  if (contextValue.startsWith('team:')) {
+    const ownerId = contextValue.slice('team:'.length);
+    return accounts.find((account) => account.id === ownerId);
+  }
+  return undefined;
+}
+
+export function ContextProvider({ children }: { children: ReactNode }) {
+  const [activeContext, setActiveContext] = useState<string>(PERSONAL_CONTEXT);
   const [accessibleAccounts, setAccessibleAccounts] = useState<AccessibleAccount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { get } = useApiClient();
 
-  // Load accessible accounts
-  const refreshAccounts = async () => {
+  const refreshAccounts = useCallback(async () => {
     try {
       setIsLoading(true);
       const response = await get('/api/team/accessible-accounts');
-      
       if (response.ok) {
-        const data = await response.json() as { accounts: AccessibleAccount[] };
+        const data = (await response.json()) as { accounts: AccessibleAccount[] };
         setAccessibleAccounts(data.accounts);
-        
-        // Set active account based on current context
-        const currentAccount = data.accounts.find(account => {
-          if (activeContext === 'personal') {
-            return account.isOwner;
-          } else if (activeContext.startsWith('team:')) {
-            const ownerId = activeContext.split(':')[1];
-            return account.id === ownerId;
-          }
-          return false;
-        });
-        
-        setActiveAccount(currentAccount || data.accounts[0] || null);
       }
-    } catch (error) {
-      console.error('Failed to load accessible accounts:', error);
-      toast.error('Failed to load accessible accounts');
+    } catch {
+      toast.error('Couldn’t load your accounts. Reload the page to try again.');
     } finally {
       setIsLoading(false);
     }
-  };
-
-  // Switch context
-  const switchContext = (contextValue: string) => {
-    setActiveContext(contextValue);
-    
-    // Update active account
-    const newActiveAccount = accessibleAccounts.find(account => {
-      if (contextValue === 'personal') {
-        return account.isOwner;
-      } else if (contextValue.startsWith('team:')) {
-        const ownerId = contextValue.split(':')[1];
-        return account.id === ownerId;
-      }
-      return false;
-    });
-    
-    setActiveAccount(newActiveAccount || null);
-    
-    // Store in localStorage for persistence
-    localStorage.setItem('activeContext', contextValue);
-    
-    // Show success message
-    const accountName = newActiveAccount?.name || 'Unknown';
-    toast.success(`Switched to ${accountName}'s account`);
-  };
-
-  // Load saved context on mount
-  useEffect(() => {
-    // Load saved context from localStorage or default to personal
-    const savedContext = localStorage.getItem('activeContext');
-    if (savedContext) {
-      console.log('🔄 Loading saved context:', savedContext);
-      setActiveContext(savedContext);
-    } else {
-      setActiveContext('personal');
-    }
-    refreshAccounts();
+    // `get` is recreated on every render by useApiClient; the request itself never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Update active account when context changes and validate access
+  // Restore the saved context, then load the accounts the user can access.
   useEffect(() => {
-    if (accessibleAccounts.length > 0) {
-      const currentAccount = accessibleAccounts.find(account => {
-        if (activeContext === 'personal') {
-          return account.isOwner;
-        } else if (activeContext.startsWith('team:')) {
-          const ownerId = activeContext.split(':')[1];
-          return account.id === ownerId;
-        }
-        return false;
-      });
-      
-      // If the saved context is not accessible, reset to personal
-      if (!currentAccount && activeContext !== 'personal') {
-        console.log('⚠️ Saved context not accessible, resetting to personal:', activeContext);
-        setActiveContext('personal');
-        localStorage.setItem('activeContext', 'personal');
-        
-        // Find personal account
-        const personalAccount = accessibleAccounts.find(account => account.isOwner);
-        setActiveAccount(personalAccount || accessibleAccounts[0] || null);
-      } else {
-        setActiveAccount(currentAccount || accessibleAccounts[0] || null);
-      }
+    setActiveContext(localStorage.getItem(STORAGE_KEY) || PERSONAL_CONTEXT);
+    void refreshAccounts();
+  }, [refreshAccounts]);
+
+  // Fall back to the personal account if the saved team is no longer accessible.
+  useEffect(() => {
+    if (accessibleAccounts.length === 0 || activeContext === PERSONAL_CONTEXT) return;
+    if (!findAccount(accessibleAccounts, activeContext)) {
+      setActiveContext(PERSONAL_CONTEXT);
+      localStorage.setItem(STORAGE_KEY, PERSONAL_CONTEXT);
     }
   }, [activeContext, accessibleAccounts]);
 
-  const value: ContextState = {
-    activeContext,
-    activeAccount,
-    accessibleAccounts,
-    isLoading,
-    switchContext,
-    refreshAccounts
-  };
-
-  return (
-    <ContextContext.Provider value={value}>
-      {children}
-    </ContextContext.Provider>
+  const activeAccount = useMemo(
+    () => findAccount(accessibleAccounts, activeContext) ?? accessibleAccounts[0] ?? null,
+    [accessibleAccounts, activeContext],
   );
+
+  const switchContext = useCallback(
+    (contextValue: string) => {
+      setActiveContext(contextValue);
+      localStorage.setItem(STORAGE_KEY, contextValue);
+      const account = findAccount(accessibleAccounts, contextValue);
+      toast.success(account ? `Switched to ${account.name}’s account` : 'Switched account');
+    },
+    [accessibleAccounts],
+  );
+
+  const value = useMemo<ContextState>(
+    () => ({ activeContext, activeAccount, accessibleAccounts, isLoading, switchContext, refreshAccounts }),
+    [activeContext, activeAccount, accessibleAccounts, isLoading, switchContext, refreshAccounts],
+  );
+
+  return <ContextContext.Provider value={value}>{children}</ContextContext.Provider>;
 }

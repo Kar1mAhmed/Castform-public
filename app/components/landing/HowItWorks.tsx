@@ -1,57 +1,45 @@
-"use client";
-
-import React from 'react';
-import { motion } from 'framer-motion';
-
 const steps = [
   {
-    name: 'Step 1: Connect',
-    description: 'Securely link your Google or Microsoft account and calendars in seconds.',
-    details: 'Our OAuth 2.0 integration ensures your data is safe and provides our AI agents with the context they need to book meetings efficiently.'
+    title: 'Create an agent',
+    description: 'Describe what the agent should say and do, then choose its voice and language.',
   },
   {
-    name: 'Step 2: Configure',
-    description: 'Upload your contact list and design the perfect AI agent for your campaign.',
-    details: 'Use our intuitive prompt editor, select from various voices, and set custom call behaviors to match your brand and goals.'
+    title: 'Connect a phone number',
+    description: 'Your agents call from it and answer calls that come in on it.',
   },
   {
-    name: 'Step 3: Launch',
-    description: 'Deploy your agent and monitor results in real-time as it handles calls.',
-    details: 'Watch from your dashboard as your AI agent makes calls, delivers messages, and books meetings directly into your calendar.'
-  }
+    title: 'Add your contacts',
+    description: 'Upload a CSV or add people one by one, organised into lists.',
+  },
+  {
+    title: 'Launch and review',
+    description: 'Start a campaign, then read transcripts and see booked meetings in your dashboard.',
+  },
 ];
 
 export default function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-24 bg-gray-900 text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <h2 className="text-base text-primary-light font-semibold tracking-wide uppercase">How It Works</h2>
-          <p className="mt-2 text-3xl lg:text-4xl font-extrabold font-display tracking-tight">
-            Get started in 3 simple steps
-          </p>
-        </div>
+    <section id="how-it-works" className="scroll-mt-20 border-t py-20 sm:py-28">
+      <div className="container">
+        <h2 className="max-w-2xl text-display-sm sm:text-[2.5rem] sm:leading-[1.1]">
+          From sign-up to first call in an afternoon.
+        </h2>
 
-        <div className="grid gap-16 lg:grid-cols-3 lg:gap-8">
+        <ol className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           {steps.map((step, index) => (
-            <motion.div
-              key={step.name}
-              initial={{ opacity: 0, y: 50 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.5 }}
-              transition={{ duration: 0.5, delay: index * 0.2 }}
-              className="flex flex-col items-center text-center"
-            >
-              <div className="flex items-center justify-center w-16 h-16 bg-primary rounded-full text-white text-2xl font-bold font-display z-10 mb-6">
-                {index + 1}
+            <li key={step.title} className="relative">
+              <div className="flex items-center gap-4">
+                <span className="tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-primary text-sm font-bold text-primary">
+                  {index + 1}
+                </span>
+                {index < steps.length - 1 && <span aria-hidden className="hidden h-px flex-1 bg-border lg:block" />}
               </div>
-              <h3 className="text-xl font-bold font-display text-white mb-2">{step.name}</h3>
-              <p className="text-lg text-primary-light font-semibold mb-3">{step.description}</p>
-              <p className="text-base text-gray-400">{step.details}</p>
-            </motion.div>
+              <h3 className="mt-5 text-lg font-bold">{step.title}</h3>
+              <p className="mt-2 leading-relaxed text-muted-foreground">{step.description}</p>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );
-} 
+}

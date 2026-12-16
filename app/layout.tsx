@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Schibsted_Grotesk } from 'next/font/google';
 import './globals.css';
 import AuthProvider from './components/providers/SessionProvider';
+import { Toaster } from './components/providers/Toaster';
 
 const sans = Schibsted_Grotesk({
   subsets: ['latin'],
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={sans.variable}>
       <body>
         <AuthProvider>{children}</AuthProvider>
+        <Toaster />
       </body>
     </html>
   );
