@@ -102,7 +102,7 @@ personal or a team account. All API routes follow this layout. Full details in
 
 ## Quick start
 
-**Prerequisites:** Node.js 20+ and npm. No Cloudflare account is needed for
+**Prerequisites:** Node.js 22.19+ and npm. No Cloudflare account is needed for
 local development.
 
 ```bash

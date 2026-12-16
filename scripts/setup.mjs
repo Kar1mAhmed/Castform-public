@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const EXAMPLE = join(ROOT, '.dev.vars.example');
 const DEV_VARS = join(ROOT, '.dev.vars');
-const MIN_NODE_MAJOR = 20;
+const MIN_NODE_MAJOR = 22;
 const DB_NAME = 'castform-voice';
 const WINDOWS_DOC = 'docs/getting-started.md#windows-smart-app-control-blocks-wrangler';
 

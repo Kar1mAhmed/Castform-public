@@ -7,7 +7,7 @@ its keys (see [configuration.md](configuration.md)).
 
 ## Prerequisites
 
-- **Node.js 20 or newer** and **npm** (`node -v` to check).
+- **Node.js 22.19 or newer** and **npm** (`node -v` to check).
 - **Git**.
 - macOS, Linux, or Windows. On Windows, read
   [the Windows section below](#windows-smart-app-control-blocks-wrangler)
@@ -135,8 +135,8 @@ blocks it.
 
 1. In an administrator PowerShell: `wsl --install -d Ubuntu`, then restart
    if asked and create your Linux user.
-2. In the Ubuntu shell, install Node 20+ (for example with
-   [nvm](https://github.com/nvm-sh/nvm): `nvm install 20`).
+2. In the Ubuntu shell, install Node 22+ (for example with
+   [nvm](https://github.com/nvm-sh/nvm): `nvm install 22`).
 3. Clone the repository **inside the Linux filesystem**, not under
    `/mnt/c` (file watching and installs are much slower and less reliable
    across the Windows boundary):
