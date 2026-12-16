@@ -1,13 +1,19 @@
 import 'server-only';
-import { NotFoundError } from '@/server/http';
+import { checkAndChargeUsage } from '@/lib/billing';
+import { BadRequestError, NotFoundError } from '@/server/http';
 import { logger } from '@/server/logger';
 import { vapi, type VapiPhoneCallPayload } from '@/server/integrations/vapi';
 import * as agentRepo from '@/server/db/repositories/agent.repository';
 import type { AgentRow } from '@/server/db/repositories/agent.repository';
 import * as callRepo from '@/server/db/repositories/call.repository';
-import type { CallableContact } from '@/server/db/repositories/call.repository';
+import type { CallableContact, CallOutcome } from '@/server/db/repositories/call.repository';
 import * as phoneRepo from '@/server/db/repositories/phone-number.repository';
-import type { BatchCallInput, CreateCallInput, ListCallsQuery } from '@/server/validation/call.schema';
+import type {
+  BatchCallInput,
+  CreateCallInput,
+  ListCallsQuery,
+  VapiWebhookMessage,
+} from '@/server/validation/call.schema';
 import { assertCanMakeCalls } from './call-eligibility';
 
 const CONTACT_NOT_FOUND = 'Contact not found or access denied';
@@ -252,4 +258,55 @@ export async function placeBatchCalls(accountId: string, input: BatchCallInput):
     failed: result.failedCalls,
   });
   return result;
+}
+
+// ---- Vapi webhook ------------------------------------------------------------
+
+export type WebhookResult = { success: true; message: 'Event ignored' | 'Call updated successfully' };
+
+/**
+ * Records the outcome of a finished call reported by Vapi and, once the
+ * final report with a cost arrives, triggers usage billing for the owner.
+ * Events other than "call ended" are acknowledged and ignored.
+ */
+export async function handleVapiWebhook(message: VapiWebhookMessage): Promise<WebhookResult> {
+  const isEndOfCallReport = message.type === 'end-of-call-report';
+  const isStatusUpdateEnded = message.type === 'status-update' && message.status === 'ended';
+  if (!isEndOfCallReport && !isStatusUpdateEnded) {
+    return { success: true, message: 'Event ignored' };
+  }
+
+  const callId = message.call?.id;
+  if (!callId) throw new BadRequestError('Webhook message has no call id');
+
+  const call = await callRepo.findOwnerById(callId);
+  if (!call) {
+    logger.warn('Vapi webhook for unknown call', { callId, type: message.type });
+    throw new NotFoundError('Call record not found');
+  }
+
+  const outcome: CallOutcome = {
+    status: message.endedReason === 'customer-busy' ? 'customer-busy' : 'completed',
+    end_reason: message.endedReason || 'Unknown',
+    updated_at: new Date().toISOString(),
+  };
+  if (isEndOfCallReport) {
+    outcome.cost = message.cost || null;
+    outcome.transcript = message.transcript || null;
+    outcome.recording_url = message.recordingUrl || message.stereoRecordingUrl || null;
+    if (message.durationSeconds) outcome.duration = Math.round(message.durationSeconds);
+  }
+  await callRepo.recordOutcome(callId, outcome);
+  logger.info('Call outcome recorded', { callId, type: message.type, status: outcome.status });
+
+  if (isEndOfCallReport && message.cost) {
+    try {
+      await checkAndChargeUsage(call.user_id);
+    } catch (error) {
+      // Billing problems must not make Vapi retry the webhook.
+      logger.error('Usage billing check failed after call', { callId, error });
+    }
+  }
+
+  return { success: true, message: 'Call updated successfully' };
 }
