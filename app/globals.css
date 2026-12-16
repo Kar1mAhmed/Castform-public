@@ -1,17 +1,134 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Lexend:wght@700&display=swap');
-
-/* Tailwind base layers */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif;
-  --font-display: 'Lexend', 'Inter', ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif;
+/*
+ * Castform design tokens
+ * ----------------------
+ * Values are HSL channels (no hsl() wrapper) so Tailwind can apply opacity:
+ * `bg-primary/10`. Semantic roles:
+ *   background / foreground   page canvas and body text (ink)
+ *   card / popover            raised surfaces
+ *   muted                     quiet fills; muted-foreground = secondary text
+ *   primary                   Castform blue, taken from the logo mark
+ *   accent                    "signal" amber, reserved for live/call activity
+ *   success / warning / destructive  status colors
+ *   border / input / ring     strokes and focus ring
+ */
+@layer base {
+  :root {
+    --background: 240 12% 97%;
+    --foreground: 237 48% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 237 48% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 237 48% 8%;
+
+    --primary: 243 84% 49%;
+    --primary-foreground: 0 0% 100%;
+    --primary-light: 243 100% 66%;
+    --primary-dark: 243 84% 37%;
+    --primary-soft: 243 100% 96%;
+
+    --secondary: 240 17% 94%;
+    --secondary-foreground: 237 48% 8%;
+    --muted: 240 17% 94%;
+    --muted-foreground: 235 11% 41%;
+
+    --accent: 37 91% 55%;
+    --accent-foreground: 237 48% 8%;
+
+    --success: 160 75% 29%;
+    --success-foreground: 0 0% 100%;
+    --warning: 36 71% 42%;
+    --warning-foreground: 0 0% 100%;
+    --destructive: 358 64% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 14% 90%;
+    --input: 235 15% 86%;
+    --ring: 243 84% 49%;
+
+    --shadow-color: 237 48% 8%;
+    --radius: 0.625rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 235 35% 7%;
+      --foreground: 240 27% 94%;
+      --card: 235 24% 10%;
+      --card-foreground: 240 27% 94%;
+      --popover: 235 24% 11%;
+      --popover-foreground: 240 27% 94%;
+
+      --primary: 243 100% 70%;
+      --primary-foreground: 235 35% 7%;
+      --primary-light: 243 100% 78%;
+      --primary-dark: 243 85% 61%;
+      --primary-soft: 243 45% 20%;
+
+      --secondary: 236 21% 14%;
+      --secondary-foreground: 240 27% 94%;
+      --muted: 236 21% 14%;
+      --muted-foreground: 235 13% 65%;
+
+      --accent: 38 92% 60%;
+      --accent-foreground: 235 35% 7%;
+
+      --success: 157 57% 48%;
+      --success-foreground: 235 35% 7%;
+      --warning: 38 74% 56%;
+      --warning-foreground: 235 35% 7%;
+      --destructive: 357 83% 66%;
+      --destructive-foreground: 235 35% 7%;
+
+      --border: 233 19% 19%;
+      --input: 234 16% 24%;
+      --ring: 243 100% 70%;
+
+      --shadow-color: 235 50% 2%;
+    }
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-balance tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-primary/20;
+  }
+
+  /* Durations, phone numbers and prices line up in tables. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
-body {
-  font-family: var(--font-sans);
-  background-color: theme('colors.background.DEFAULT');
-  color: theme('colors.muted.DEFAULT');
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
