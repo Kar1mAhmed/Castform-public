@@ -1,20 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { getUserPlanInfo } from '@/lib/billing';
+import { handle, ok, requireSession } from '@/server/http';
+import * as billingService from '@/server/services/billing.service';
 
 export const runtime = 'edge';
 
-export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return new NextResponse('Unauthorized', { status: 401 });
-  }
-
-  try {
-    const planInfo = await getUserPlanInfo(session.user.id);
-    return NextResponse.json(planInfo);
-  } catch (error) {
-    console.error('Error fetching user plan info:', error);
-    return NextResponse.json({ error: 'Failed to fetch plan information' }, { status: 500 });
-  }
-}
+export const GET = handle(async () => {
+  const session = await requireSession();
+  return ok(await billingService.getUserPlanInfo(session.user.id));
+});
