@@ -2,10 +2,16 @@
 
 import { useState } from 'react';
 import { Shield } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Field, Spinner } from '@/features/shared/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Field,
+  Input,
+} from '@/components/ui';
 import type { AdminCredentials } from '../api';
 
 interface AdminLoginProps {
@@ -28,20 +34,18 @@ export function AdminLogin({ onLogin }: AdminLoginProps) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100 p-4 dark:bg-gray-900">
-      <Card className="w-full max-w-md border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft">
             <Shield className="h-6 w-6 text-primary" aria-hidden="true" />
           </div>
-          <CardTitle className="text-gray-900 dark:text-white">Admin Panel</CardTitle>
-          <CardDescription className="text-gray-600 dark:text-gray-400">
-            Enter your admin credentials to access the dashboard
-          </CardDescription>
+          <CardTitle>Admin Panel</CardTitle>
+          <CardDescription>Enter your admin credentials to access the dashboard</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <Field id="admin-username" label="Username">
+            <Field label="Username">
               <Input
                 id="admin-username"
                 autoComplete="username"
@@ -50,20 +54,17 @@ export function AdminLogin({ onLogin }: AdminLoginProps) {
                 required
               />
             </Field>
-            <Field id="admin-password" label="Password" error={error || null}>
+            <Field label="Password" error={error || null}>
               <Input
                 id="admin-password"
                 type="password"
                 autoComplete="current-password"
                 value={credentials.password}
                 onChange={(e) => setCredentials((prev) => ({ ...prev, password: e.target.value }))}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? 'admin-password-error' : undefined}
                 required
               />
             </Field>
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting && <Spinner size="sm" label={null} className="mr-2 text-current" />}
+            <Button type="submit" className="w-full" loading={isSubmitting}>
               Sign In
             </Button>
           </form>
