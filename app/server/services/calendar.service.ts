@@ -87,12 +87,18 @@ export async function connectWithAuthorizationCode(userId: string, code: string)
   const accountEmail = await google.fetchAccountEmail(tokens.access_token);
   const existing = await getCalendarConnection(userId);
 
+  // Google only returns a refresh token on some consents; keep the stored one otherwise.
+  const refreshToken = tokens.refresh_token || existing?.refresh_token;
+  if (!refreshToken) {
+    throw new UpstreamError('Google did not return a refresh token. Remove Castform from your Google account permissions and connect again.');
+  }
+
   const connection: CalendarConnection = {
     user_id: userId,
     provider: 'google',
     account_email: accountEmail,
     access_token: tokens.access_token,
-    refresh_token: tokens.refresh_token ?? '',
+    refresh_token: refreshToken,
     expires_at: Date.now() + tokens.expires_in * 1000,
     connected_at: existing?.connected_at || Date.now(),
     bookings_count: existing?.bookings_count || 0,
