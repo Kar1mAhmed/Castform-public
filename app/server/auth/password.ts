@@ -39,15 +39,24 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
     const storedHash = combined.slice(SALT_BYTES);
     const derivedHash = await deriveKey(password, salt);
 
-    if (derivedHash.length !== storedHash.length) return false;
-    for (let i = 0; i < derivedHash.length; i++) {
-      if (derivedHash[i] !== storedHash[i]) return false;
-    }
-    return true;
+    return timingSafeEqual(derivedHash, storedHash);
   } catch {
     // Malformed stored hash.
     return false;
   }
+}
+
+/**
+ * Constant-time byte comparison: always walks the whole input so the time
+ * taken does not reveal how many leading bytes matched.
+ */
+export function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  let diff = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i++) {
+    diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  }
+  return diff === 0;
 }
 
 /** Generates a random 256-bit token, hex encoded (for verification / reset links). */
