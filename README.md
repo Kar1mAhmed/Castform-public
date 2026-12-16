@@ -1,16 +1,34 @@
+<div align="center">
+
+<img src="public/brand/castform-mark.png" alt="Castform logo" width="72" />
+
 # Castform
 
-**Build AI voice agents, then let them make and take phone calls for your
-business.**
+**Build AI voice agents, then let them make and take phone calls for your business.**
+
+[![CI](https://github.com/Kar1mAhmed/Castform-public/actions/workflows/ci.yml/badge.svg)](https://github.com/Kar1mAhmed/Castform-public/actions/workflows/ci.yml)
+![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+
+[Features](#features) · [How it works](#how-it-works) · [Quick start](#quick-start) ·
+[Docs](docs/README.md) · [Architecture](docs/architecture.md) ·
+[Deployment](docs/deployment.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="Castform dashboard with call stats, call volume and recent calls" width="900" />
+</p>
 
 Castform is a web app for creating voice agents on [Vapi](https://vapi.ai),
 running outbound call campaigns against your contact lists, answering inbound
 calls on your own phone numbers, and booking meetings straight into Google
 Calendar. It runs on Cloudflare Pages at the edge.
 
-[Quick start](#quick-start) · [Docs](docs/README.md) ·
-[Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) ·
-[Contributing](CONTRIBUTING.md)
+> Screenshots show the real UI with fictional sample data (people, numbers
+> and companies are made up).
 
 ## Features
 
@@ -32,11 +50,6 @@ Calendar. It runs on Cloudflare Pages at the edge.
 - **Billing.** Stripe subscriptions with four plans, trials, Customer Portal
   and usage-based invoicing for call costs.
 - **Sign-in.** Google or username and password.
-
-## Screenshots
-
-_Screenshots coming soon._ Add images to `docs/images/` and reference them
-here (dashboard, agent builder, call history, billing).
 
 ## Tech stack
 
