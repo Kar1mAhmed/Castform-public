@@ -4,10 +4,16 @@ import * as userRepo from '@/server/db/repositories/user.repository';
 import { ConflictError } from '@/server/http/errors';
 import { logger } from '@/server/logger';
 
+const USERNAME_TAKEN = 'An account with this username already exists';
+
 export interface CredentialsSignupInput {
   name: string;
   username: string;
   password: string;
+}
+
+function isUniqueConstraintError(error: unknown): boolean {
+  return error instanceof Error && error.message.includes('UNIQUE constraint failed');
 }
 
 /**
@@ -16,18 +22,24 @@ export interface CredentialsSignupInput {
  */
 export async function signupWithCredentials({ name, username, password }: CredentialsSignupInput): Promise<User> {
   if (await userRepo.findUserByUsername(username)) {
-    throw new ConflictError('An account with this username already exists');
+    throw new ConflictError(USERNAME_TAKEN);
   }
 
   const id = crypto.randomUUID();
-  await userRepo.insertCredentialsUserWithDefaults({
-    id,
-    name,
-    username,
-    // Credentials users have no email; keep a unique placeholder in the NOT NULL column.
-    email: `@${username}`,
-    passwordHash: await hashPassword(password),
-  });
+  try {
+    await userRepo.insertCredentialsUserWithDefaults({
+      id,
+      name,
+      username,
+      // Credentials users have no email; keep a unique placeholder in the NOT NULL column.
+      email: `@${username}`,
+      passwordHash: await hashPassword(password),
+    });
+  } catch (error) {
+    // A concurrent signup took the username between the check and the insert.
+    if (isUniqueConstraintError(error)) throw new ConflictError(USERNAME_TAKEN);
+    throw error;
+  }
   logger.info('Credentials user created', { userId: id });
 
   const created = await userRepo.findUserById(id);
