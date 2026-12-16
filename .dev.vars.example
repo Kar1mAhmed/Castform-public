@@ -1,11 +1,14 @@
-# Local secrets for `npm run dev`. Copy to .dev.vars and fill in.
+# Local secrets for `npm run dev`. Copy to .dev.vars and fill in, or run
+# `npm run setup`, which creates .dev.vars and generates both secrets.
 # .dev.vars is git-ignored. Only the "Required" block is needed to boot
 # the app; the rest unlock individual features.
+# Every variable is described in docs/configuration.md.
 
 # ---- Required -------------------------------------------------------
 # Random string used to sign sessions. Generate with: npx auth secret
 AUTH_SECRET=
-# Random 32+ character string used to encrypt stored third-party tokens
+# 64 hex characters (32 bytes): AES-256 key for stored Google tokens.
+# Generate with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ENCRYPTION_KEY=
 AUTH_URL=http://localhost:3000
 NEXTAUTH_URL=http://localhost:3000
@@ -17,6 +20,9 @@ GOOGLE_CLIENT_SECRET=
 
 # ---- Voice calls via Vapi (optional) --------------------------------
 VAPI_PRIVATE_KEY=
+# Shared secret Vapi sends in the x-vapi-secret header on webhooks.
+# When set, /api/webhooks/vapi rejects requests without a matching header.
+VAPI_SECRET=
 
 # ---- Website summaries via Gemini (optional) ------------------------
 GEMINI_API_KEY=
