@@ -1,86 +1,103 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Agent } from '@/lib/types';
-import { Loader2, ChevronDown } from 'lucide-react';
-import { useApiClient } from '@/lib/api-client';
+import { useAgents } from '@/features/agents/hooks/useAgents';
+import { EmptyState, ErrorState, Field, Modal, NativeSelect, Spinner } from '@/features/shared/ui';
 
 interface AgentSelectionModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectAgent: (agentId: string) => void;
   contactNumber: string;
+  /** Shows a pending state on the "Start Call" button. */
+  isStarting?: boolean;
 }
 
-export default function AgentSelectionModal({ isOpen, onClose, onSelectAgent, contactNumber }: AgentSelectionModalProps) {
-  const [agents, setAgents] = useState<Agent[]>([]);
+/** Pick the agent that places a single outbound call. */
+export default function AgentSelectionModal({
+  isOpen,
+  onClose,
+  onSelectAgent,
+  contactNumber,
+  isStarting = false,
+}: AgentSelectionModalProps) {
   const [selectedAgent, setSelectedAgent] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const { get } = useApiClient();
+  const { agents, isLoading, error, reload } = useAgents({ enabled: isOpen });
 
   useEffect(() => {
-    if (isOpen) {
-      setIsLoading(true);
-      get('/api/agents')
-        .then(res => res.json() as Promise<Agent[]>)
-        .then(data => {
-          setAgents(data);
-          setIsLoading(false);
-        })
-        .catch(error => {
-          console.error('Failed to fetch agents:', error);
-          setIsLoading(false);
-        });
-    }
+    if (isOpen) setSelectedAgent('');
   }, [isOpen]);
 
-  const handleSelect = () => {
-    if (selectedAgent) {
-      onSelectAgent(selectedAgent);
-    }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedAgent) onSelectAgent(selectedAgent);
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
-      <div className="relative mx-4 w-full max-w-lg rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-6 shadow-lg">
-        <div className="flex flex-col space-y-1.5 text-center sm:text-left">
-          <h2 className="text-lg font-semibold leading-none tracking-tight text-slate-900 dark:text-slate-50">Select Agent</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Choose an agent to call <strong>{contactNumber}</strong>.
-          </p>
-        </div>
-        <div className="grid gap-4 py-4">
-          <div className="relative">
-            <select
-              onChange={(e) => setSelectedAgent(e.target.value)}
-              value={selectedAgent}
-              disabled={isLoading}
-              className="h-10 w-full appearance-none rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 ring-offset-white focus:outline-none focus:ring-2 focus:ring-slate-950 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-50 dark:ring-offset-slate-950 dark:placeholder:text-slate-400 dark:focus:ring-slate-300"
-            >
-              <option value="" disabled className="text-slate-500">Select an agent</option>
-              {agents.map(agent => (
-                <option key={agent.id} value={agent.id} className="text-slate-900 dark:text-slate-50">
-                  {agent.name}
-                </option>
-              ))}
-            </select>
-            {isLoading ? (
-              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 animate-spin text-slate-500 dark:text-slate-400" />
-            ) : (
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500 dark:text-slate-400" />
-            )}
-          </div>
-        </div>
-        <div className="flex justify-end space-x-2">
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSelect} disabled={!selectedAgent || isLoading}>
-            Start Call
+    <Modal
+      open={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+      dismissible={!isStarting}
+      title="Select Agent"
+      description={
+        <>
+          Choose an agent to call <strong>{contactNumber}</strong>.
+        </>
+      }
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isStarting}>
+            Cancel
           </Button>
-        </div>
-      </div>
-    </div>
+          <Button
+            type="submit"
+            form="agent-selection-form"
+            disabled={!selectedAgent || isLoading || isStarting}
+          >
+            {isStarting && <Spinner size="sm" label={null} className="mr-2 text-current" />}
+            {isStarting ? 'Starting Call...' : 'Start Call'}
+          </Button>
+        </>
+      }
+    >
+      {error ? (
+        <ErrorState title="Couldn't load agents" message={error} onRetry={reload} />
+      ) : !isLoading && agents.length === 0 ? (
+        <EmptyState
+          icon={Bot}
+          size="compact"
+          title="No agents yet"
+          description="Create an agent on the Agents page before placing calls."
+        />
+      ) : (
+        <form id="agent-selection-form" onSubmit={handleSubmit}>
+          <Field id="call-agent" label="Agent">
+            <div className="relative">
+              <NativeSelect
+                id="call-agent"
+                onChange={(e) => setSelectedAgent(e.target.value)}
+                value={selectedAgent}
+                disabled={isLoading || isStarting}
+                required
+              >
+                <option value="" disabled>
+                  {isLoading ? 'Loading agents...' : 'Select an agent'}
+                </option>
+                {agents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>
+                    {agent.name}
+                  </option>
+                ))}
+              </NativeSelect>
+              {isLoading && (
+                <Spinner size="sm" className="absolute right-8 top-1/2 -translate-y-1/2" />
+              )}
+            </div>
+          </Field>
+        </form>
+      )}
+    </Modal>
   );
 }
